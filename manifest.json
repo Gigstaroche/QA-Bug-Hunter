@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "QA Bug Hunter & Visual Assistant",
-  "version": "1.0.0",
-  "description": "Real-time QA testing companion: detects cart math discrepancies, broken images, dead links, leaked code/placeholders, and formats reports for uTest.",
+  "version": "1.8.0",
+  "description": "Real-time QA testing companion: strictly adheres to uTest guidelines (Rules 3.1, 3.4, 3.6, 6, 12.1, 12.2), detects cart math discrepancies, broken images, and dead links.",
   "permissions": [
     "activeTab",
     "storage"
@@ -26,6 +26,11 @@
   "content_scripts": [
     {
       "matches": ["<all_urls>"],
+      "exclude_matches": [
+        "*://*.utest.com/*",
+        "*://platform.utest.com/*",
+        "*://chat.utest.com/*"
+      ],
       "js": ["content.js"],
       "css": ["styles.css"],
       "run_at": "document_idle"

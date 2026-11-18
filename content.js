@@ -1,14 +1,16 @@
 /**
- * QA Bug Hunter & Visual Assistant - Content Script v1.7.0
+ * QA Bug Hunter & Visual Assistant - Content Script v1.8.0
  * Features:
+ * - 🎯 Strict uTest Academy Compliance (Rules 3.1, 3.4, 3.6, 6, 12.1, 12.2)
+ * - 🚫 Zero Quotes in Titles & Steps (Strict adherence to Rule 3.4)
  * - 🛡️ Strict Deduplication: Guarantees no duplicate/identical bug cards
  * - 🚫 Eliminates Lazy-Loading false positives
  * - 🚫 Ignores href="#" false alarms
  * - 🛡️ Built-in Out-of-Scope (OOS) Shield
- * - 🛒 Cart Math & Financial Auditor
+ * - 🛒 Cart Math & Subscription Financial Auditor
  * - 🖼️ Real broken images & "No image found" detectors
  * - 💥 Real-time JavaScript crash interceptor
- * - 📋 1-Click uTest formatters
+ * - 📋 1-Click uTest formatters & Attachment Verification Checklist
  */
 
 (function () {
@@ -68,7 +70,7 @@
   function getPageArea() {
     const path = window.location.pathname.toLowerCase();
     const title = document.title || '';
-    if (path.includes('find-bugs') || title.includes('Find Bugs')) return 'Find Bugs Store';
+    if (path.includes('find-bugs') || title.includes('Find Bugs')) return 'Store Catalog';
     if (path.includes('cart') || path.includes('bag')) return 'Cart & Checkout';
     if (path.includes('reward')) return 'Rewards Page';
     if (path.includes('spa')) return 'Spa Services';
@@ -94,15 +96,25 @@
     'facebook.net'
   ];
 
+  // Helper to sanitize strings strictly per uTest Rule 3.4 (No quotes, no apostrophes)
+  function cleanUtestText(str) {
+    if (!str) return '';
+    return str
+      .replace(/['"“”‘’]/g, '') // Strip quotes per uTest rule 3.4
+      .replace(/[<>]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
   function getNearbyName(el) {
     if (!el) return '';
     const card = el.closest('[class*="product"], [class*="card"], [class*="item"], [class*="tile"], article, li, div') || el.parentElement;
     if (card) {
       const titleEl = card.querySelector('h1, h2, h3, h4, [class*="name"], [class*="title"], [class*="heading"]');
       if (titleEl && titleEl.innerText.trim()) {
-        return titleEl.innerText.trim().split('\n')[0].substring(0, 40);
+        return cleanUtestText(titleEl.innerText.split('\n')[0].substring(0, 40));
       }
-      const lines = card.innerText.split('\n').map(l => l.trim()).filter(l => l.length > 2 && !l.includes('$'));
+      const lines = card.innerText.split('\n').map(l => cleanUtestText(l)).filter(l => l.length > 2 && !l.includes('$'));
       if (lines.length > 0) return lines[0].substring(0, 40);
     }
     return '';
@@ -120,13 +132,13 @@
       area: PAGE_AREA,
       title: 'JavaScript runtime error occurs on page interaction',
       steps: [
-        `Open Google Chrome on Windows 11 and navigate to: ${BASE_URL}`,
-        `Navigate to: ${CURRENT_URL}`,
+        `Open Google Chrome on Windows 11 and navigate to: ${BASE_URL}/`,
+        `In the URL address bar, navigate to: ${CURRENT_URL}`,
         `Interact with page elements or click buttons`,
         `Observe the browser response`
       ],
       expected: 'Page scripts should execute smoothly without unhandled exceptions.',
-      actual: `JavaScript runtime exception: "${event.message}" at ${file}:${event.lineno || 0}.`,
+      actual: `JavaScript runtime exception occurred at ${cleanUtestText(file)} line ${event.lineno || 0}.`,
       element: null,
       severity: 'Critical'
     });
@@ -161,19 +173,20 @@
       if (isHidden) return;
 
       if (src.includes('no-image') || src.includes('noimage') || src.includes('placeholder') || alt.includes('no image')) {
-        const name = getNearbyName(img) || 'Product';
+        const rawName = getNearbyName(img) || 'Product';
+        const name = cleanUtestText(rawName);
         addBug({
           type: 'Visual',
           area: PAGE_AREA,
-          title: `'${name}' card displays placeholder 'No image found' instead of product photo`,
+          title: `No image found placeholder displayed on ${name} product card`,
           steps: [
-            `Open Google Chrome on Windows 11 and navigate to: ${BASE_URL}`,
-            `Navigate to: ${CURRENT_URL}`,
-            `Locate the item card for '${name}'`,
-            `Observe the product image`
+            `Open Google Chrome on Windows 11 and navigate to: ${BASE_URL}/`,
+            `In the URL address bar, navigate to: ${CURRENT_URL}`,
+            `Scroll down to locate the product card for ${name}`,
+            `Observe the product image area`
           ],
-          expected: `The product card for '${name}' should render a legitimate product image.`,
-          actual: `The item displays a fallback placeholder graphic showing 'No image found'.`,
+          expected: `The product card for ${name} should display a valid product photograph.`,
+          actual: `The product card displays a placeholder graphic with text No image found instead of the product photo.`,
           element: img,
           severity: 'Medium'
         });
@@ -184,19 +197,20 @@
       const isInViewport = rect.top < (window.innerHeight + 200) && rect.bottom > -200;
 
       if (hasImageExtension && isInViewport && img.complete && img.naturalWidth === 0 && !src.startsWith('data:')) {
-        const name = getNearbyName(img) || 'Banner';
+        const rawName = getNearbyName(img) || 'Banner';
+        const name = cleanUtestText(rawName);
         addBug({
           type: 'Visual',
           area: PAGE_AREA,
-          title: `'${name}' image asset failed to load (HTTP 404)`,
+          title: `${name} image asset failed to load`,
           steps: [
-            `Open Google Chrome on Windows 11 and navigate to: ${BASE_URL}`,
-            `Navigate to: ${CURRENT_URL}`,
-            `Locate the section for '${name}'`,
+            `Open Google Chrome on Windows 11 and navigate to: ${BASE_URL}/`,
+            `In the URL address bar, navigate to: ${CURRENT_URL}`,
+            `Scroll down to locate the section for ${name}`,
             `Observe the image area`
           ],
-          expected: `The image for '${name}' should load and render properly without breaking.`,
-          actual: `Image asset failed to load (HTTP 404): ${img.src.substring(0, 80)}...`,
+          expected: `The image for ${name} should load and render properly without breaking.`,
+          actual: `Image asset failed to load (HTTP 404): ${cleanUtestText(img.src.substring(0, 80))}`,
           element: img,
           severity: 'Medium'
         });
@@ -224,18 +238,32 @@
       const diff = Math.abs(expectedTotal - total);
 
       if (diff > 0.05) {
+        const isPreDiscountSubtotal = Math.abs(subtotal - total) < 0.05 && discount > 0;
+        
+        const title = isPreDiscountSubtotal
+          ? 'Order summary subtotal displays already discounted amount alongside separate discount deduction'
+          : 'Calculated total does not match item breakdown in cart summary';
+
+        const expected = isPreDiscountSubtotal
+          ? `The subtotal line should display the pre-discount item price ($${(subtotal + discount).toFixed(2)}) when a -$${discount.toFixed(2)} discount breakdown is shown.`
+          : `The Total should equal Subtotal minus Discounts plus Shipping ($${expectedTotal.toFixed(2)}).`;
+
+        const actual = isPreDiscountSubtotal
+          ? `The subtotal displays the discounted price ($${subtotal.toFixed(2)}) while also displaying -$${discount.toFixed(2)} discount, creating a confusing breakdown with the total ($${total.toFixed(2)}).`
+          : `The Total displays $${total.toFixed(2)}, creating an arithmetic discrepancy of $${diff.toFixed(2)}.`;
+
         addBug({
           type: 'Functional',
           area: 'Cart & Checkout',
-          title: `Calculated total does not match item breakdown in cart summary`,
+          title: cleanUtestText(title),
           steps: [
-            `Open Google Chrome on Windows 11 and navigate to: ${BASE_URL}`,
+            `Open Google Chrome on Windows 11 and navigate to: ${BASE_URL}/`,
             `Add items to cart and navigate to the cart page: ${CURRENT_URL}`,
             `Review the breakdown under order summary (Subtotal: $${subtotal.toFixed(2)}, Discount: -$${discount.toFixed(2)}, Shipping: $${shipping.toFixed(2)})`,
             `Observe the displayed Total`
           ],
-          expected: `The Total should equal Subtotal minus Discounts plus Shipping ($${expectedTotal.toFixed(2)}).`,
-          actual: `The Total displays $${total.toFixed(2)}, creating an arithmetic discrepancy of $${diff.toFixed(2)}.`,
+          expected: expected,
+          actual: actual,
           element: findElementWithText(totalMatch[1]),
           severity: 'Critical'
         });
@@ -258,18 +286,19 @@
       }
 
       if (href.includes('undefined') || href.includes('null') || href.includes('[object') || href.includes('localhost') || href.includes('staging.')) {
+        const cleanT = cleanUtestText(text.substring(0, 30));
         addBug({
           type: 'Functional',
           area: PAGE_AREA,
-          title: `Interactive link "${text.substring(0, 30)}" points to invalid/test target (${href.substring(0, 40)})`,
+          title: `Interactive link ${cleanT} points to invalid test target`,
           steps: [
-            `Open Google Chrome on Windows 11 and navigate to: ${BASE_URL}`,
-            `Navigate to: ${CURRENT_URL}`,
-            `Locate the link labeled "${text.substring(0, 30)}"`,
+            `Open Google Chrome on Windows 11 and navigate to: ${BASE_URL}/`,
+            `In the URL address bar, navigate to: ${CURRENT_URL}`,
+            `Locate the link labeled ${cleanT}`,
             `Observe the destination link URL`
           ],
           expected: 'All links should point to valid, live production endpoints.',
-          actual: `Link target contains broken/staging value: href="${href}".`,
+          actual: `Link target contains broken value: href=${cleanUtestText(href.substring(0, 40))}.`,
           element: a,
           severity: 'High'
         });
@@ -279,14 +308,15 @@
       if (href === '' && text.length > 5) {
         const isCard = a.closest('.card, .product, .tile, .item');
         if (isCard) {
+          const cleanT = cleanUtestText(text.substring(0, 30));
           addBug({
             type: 'Functional',
             area: PAGE_AREA,
-            title: `Card "${text.substring(0, 30)}" contains empty href target and fails to navigate`,
+            title: `Card ${cleanT} contains empty href target and fails to navigate`,
             steps: [
-              `Open Google Chrome on Windows 11 and navigate to: ${BASE_URL}`,
-              `Navigate to: ${CURRENT_URL}`,
-              `Locate the card labeled "${text.substring(0, 30)}"`,
+              `Open Google Chrome on Windows 11 and navigate to: ${BASE_URL}/`,
+              `In the URL address bar, navigate to: ${CURRENT_URL}`,
+              `Locate the card labeled ${cleanT}`,
               `Click on the card`
             ],
             expected: 'Clicking the card should navigate to the details page.',
@@ -303,11 +333,16 @@
   // Bug Registry (STRICT DEDUPLICATION BY TITLE & TYPE)
   // -------------------------------------------------------------
   function addBug(bug) {
+    const cleanTitle = cleanUtestText(bug.title).replace(/\.+$/, ''); // Strip quotes and trailing period per 3.4 & 3.6
+    bug.title = cleanTitle;
+
     // Deduplicate by type and title alone: Never allow identical bugs!
     const isDup = state.bugs.some((b) => b.type === bug.type && b.title === bug.title);
     if (isDup) return;
 
-    bug.utestFormattedTitle = `${OS_NAME} - ${bug.area} - ${bug.title}`;
+    // Construct Title strictly adhering to Rule 3.1 & Rule 3.4:
+    // [Environment] - [Location/Feature] - [Issue Description without quotes]
+    bug.utestFormattedTitle = `${OS_NAME} - ${bug.area} - ${cleanTitle}`;
     bug.isOOS = state.isOOS;
     bug.oosWarning = state.oosReason;
 
@@ -396,12 +431,12 @@
                 </div>
                 
                 <div class="qa-utest-section">
-                  <div class="qa-utest-label">uTest Title:</div>
+                  <div class="qa-utest-label">uTest Title (Rules 3.1, 3.4, 3.6):</div>
                   <div class="qa-card-title">${escapeHtml(b.utestFormattedTitle)}</div>
                 </div>
 
                 <div class="qa-utest-section">
-                  <div class="qa-utest-label">Action Performed (Steps):</div>
+                  <div class="qa-utest-label">Action Performed - Steps (Rule 6):</div>
                   <div class="qa-card-steps">${b.steps.map((s, idx) => `<div>${idx + 1}. ${escapeHtml(s)}</div>`).join('')}</div>
                 </div>
 
@@ -413,6 +448,12 @@
                 <div class="qa-utest-section">
                   <div class="qa-utest-label">Actual Result:</div>
                   <div class="qa-card-desc" style="color: #b91c1c;">${escapeHtml(b.actual)}</div>
+                </div>
+
+                <div class="qa-utest-compliance-box">
+                  <div class="qa-compliance-title">📸 uTest Attachment Guide (Rules 12.1 & 12.2):</div>
+                  <div class="qa-compliance-item">✅ <strong>Full Screen:</strong> URL bar at top + Windows Taskbar at bottom visible (no cropping).</div>
+                  <div class="qa-compliance-item">✅ <strong>Annotation:</strong> ONE clean red rectangle around the bug. No freehand/arrows. Blur PII.</div>
                 </div>
 
                 <div class="qa-card-actions">

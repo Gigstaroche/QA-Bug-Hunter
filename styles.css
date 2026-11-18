@@ -234,6 +234,27 @@
   background: #e2e8f0;
 }
 
+.qa-utest-compliance-box {
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin-top: 8px;
+  font-size: 11px;
+}
+
+.qa-compliance-title {
+  font-weight: 700;
+  color: #1e40af;
+  margin-bottom: 4px;
+}
+
+.qa-compliance-item {
+  color: #1e3a8a;
+  line-height: 1.4;
+  margin-bottom: 2px;
+}
+
 .qa-bug-highlight {
   outline: 3px dashed #ef4444 !important;
   outline-offset: 4px !important;
