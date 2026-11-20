@@ -395,7 +395,8 @@
       <div id="qa-drawer" class="qa-hidden">
         <div class="qa-drawer-header">
           <h3>🐞 uTest Bug Formatter (${bugCount})</h3>
-          <div style="display: flex; gap: 8px; align-items: center;">
+          <div style="display: flex; gap: 6px; align-items: center;">
+            <button id="qa-refresh-btn" title="Clear and rescan current page" style="background: #334155; color: #fff; border: none; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; cursor: pointer;">🔄 Refresh</button>
             <button id="qa-deep-scan" style="background: #2563eb; color: #fff; border: none; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; cursor: pointer;">⚡ Deep Scan</button>
             <button id="qa-close-drawer">✕</button>
           </div>
@@ -475,9 +476,18 @@
     const drawer = uiRoot.querySelector('#qa-drawer');
     const closeBtn = uiRoot.querySelector('#qa-close-drawer');
     const deepScanBtn = uiRoot.querySelector('#qa-deep-scan');
+    const refreshBtn = uiRoot.querySelector('#qa-refresh-btn');
 
     badge.onclick = () => drawer.classList.toggle('qa-hidden');
     closeBtn.onclick = () => drawer.classList.add('qa-hidden');
+
+    if (refreshBtn) {
+      refreshBtn.onclick = () => {
+        refreshBtn.innerText = 'Refreshing...';
+        resetAndRescan();
+        setTimeout(() => (refreshBtn.innerText = '🔄 Refresh'), 600);
+      };
+    }
 
     if (deepScanBtn) {
       deepScanBtn.onclick = () => {
@@ -541,12 +551,30 @@
     return div.innerHTML;
   }
 
+  function resetAndRescan() {
+    document.querySelectorAll('.qa-bug-highlight, .qa-flash-highlight').forEach((el) => {
+      el.classList.remove('qa-bug-highlight', 'qa-flash-highlight');
+    });
+    state.bugs = [];
+    triggerScan();
+    renderUI();
+  }
+
   function triggerScan() {
     evaluateOOS();
     checkMediaBugs();
     checkCartMath();
     checkDeadLinks();
   }
+
+  // Auto-refresh when single-page application URL changes
+  let lastObservedUrl = window.location.href;
+  setInterval(() => {
+    if (window.location.href !== lastObservedUrl) {
+      lastObservedUrl = window.location.href;
+      resetAndRescan();
+    }
+  }, 1000);
 
   const observer = new MutationObserver(() => triggerScan());
   observer.observe(document.body, { childList: true, subtree: true });
