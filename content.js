@@ -523,10 +523,10 @@
       bar.className = 'qa-probe-toolbar';
       bar.innerHTML = `
         <span class="qa-probe-title">⚡ PROBES:</span>
-        <button class="qa-probe-btn" data-type="decimal" title="Test Decimal 0.5 (Allowed?)">0.5</button>
-        <button class="qa-probe-btn" data-type="negative" title="Test Negative -1">-1</button>
-        <button class="qa-probe-btn" data-type="stock" title="Test Stock Limit 9999">9999</button>
-        <button class="qa-probe-btn" data-type="rapid" title="Rapid 10x Clicks (Race Test)">10x ⚡</button>
+        <button type="button" class="qa-probe-btn" data-type="decimal" title="Test Decimal 0.5 (Allowed?)">0.5</button>
+        <button type="button" class="qa-probe-btn" data-type="negative" title="Test Negative -1">-1</button>
+        <button type="button" class="qa-probe-btn" data-type="stock" title="Test Stock Limit 9999">9999</button>
+        <button type="button" class="qa-probe-btn" data-type="rapid" title="Rapid 10x Clicks (Race Test)">10x ⚡</button>
       `;
 
       if (input.parentElement) {
@@ -809,22 +809,22 @@
             <span class="qa-profile-badge">${currentProfile.icon} ${currentProfile.name} Mode</span>
           </div>
           <div style="display: flex; gap: 6px; align-items: center;">
-            <button id="qa-refresh-btn" title="Clear and rescan current page">🔄 Refresh</button>
-            <button id="qa-close-drawer">✕</button>
+            <button type="button" id="qa-refresh-btn" title="Clear and rescan current page">🔄 Refresh</button>
+            <button type="button" id="qa-close-drawer">✕</button>
           </div>
         </div>
 
         <!-- Platform Switcher Header -->
         <div class="qa-platform-switch">
           <span class="qa-switch-label">Platform Mode:</span>
-          <button class="qa-platform-pill ${state.platform === 'utest' ? 'qa-pill-active' : ''}" data-platform="utest">🌐 uTest Standard</button>
-          <button class="qa-platform-pill ${state.platform === 'digivante' ? 'qa-pill-active' : ''}" data-platform="digivante">🛡️ Digivante Standard</button>
+          <button type="button" class="qa-platform-pill ${state.platform === 'utest' ? 'qa-pill-active' : ''}" data-platform="utest">🌐 uTest Standard</button>
+          <button type="button" class="qa-platform-pill ${state.platform === 'digivante' ? 'qa-pill-active' : ''}" data-platform="digivante">🛡️ Digivante Standard</button>
         </div>
 
         <!-- Navigation Tabs: Bugs vs Playbook -->
         <div class="qa-tabs-nav">
-          <button class="qa-tab-btn ${state.currentTab === 'bugs' ? 'qa-tab-active' : ''}" data-tab="bugs">🐞 Bugs Found (${bugCount})</button>
-          <button class="qa-tab-btn ${state.currentTab === 'playbook' ? 'qa-tab-active' : ''}" data-tab="playbook">🎯 Test Playbook (${playbookRecipes.length})</button>
+          <button type="button" class="qa-tab-btn ${state.currentTab === 'bugs' ? 'qa-tab-active' : ''}" data-tab="bugs">🐞 Bugs Found (${bugCount})</button>
+          <button type="button" class="qa-tab-btn ${state.currentTab === 'playbook' ? 'qa-tab-active' : ''}" data-tab="playbook">🎯 Test Playbook (${playbookRecipes.length})</button>
         </div>
 
         ${
@@ -857,7 +857,7 @@
                       <span class="qa-playbook-diff">${recipe.difficulty}</span>
                     </div>
                     <pre class="qa-playbook-steps">${recipe.steps}</pre>
-                    <button class="qa-btn-copy-recipe" data-recipe="${encodeURIComponent(recipe.steps)}">📋 Copy Test Recipe</button>
+                    <button type="button" class="qa-btn-copy-recipe" data-recipe="${encodeURIComponent(recipe.steps)}">📋 Copy Test Recipe</button>
                   </div>
                 `
                   )
@@ -907,10 +907,10 @@
                 </div>
 
                 <div class="qa-card-actions">
-                  ${b.element ? `<button class="qa-btn-locate" data-index="${i}">🎯 Locate on Screen</button>` : ''}
-                  <button class="qa-btn-copy-title" data-index="${i}">Copy Title</button>
-                  <button class="qa-btn-copy-steps" data-index="${i}">Copy Steps</button>
-                  <button class="qa-btn-copy-all" data-index="${i}" style="background: #2563eb; color: #fff;">📋 Copy Full Report</button>
+                  ${b.element ? `<button type="button" class="qa-btn-locate" data-index="${i}">🎯 Locate on Screen</button>` : ''}
+                  <button type="button" class="qa-btn-copy-title" data-index="${i}">Copy Title</button>
+                  <button type="button" class="qa-btn-copy-steps" data-index="${i}">Copy Steps</button>
+                  <button type="button" class="qa-btn-copy-all" data-index="${i}" style="background: #2563eb; color: #fff;">📋 Copy Full Report</button>
                 </div>
               </div>
             `
@@ -927,27 +927,42 @@
     const closeBtn = uiRoot.querySelector('#qa-close-drawer');
     const refreshBtn = uiRoot.querySelector('#qa-refresh-btn');
 
-    badge.onclick = () => {
+    // Stop all clicks inside the drawer from bubbling to the underlying webpage
+    drawer.onclick = (e) => e.stopPropagation();
+
+    badge.onclick = (e) => {
+      e.stopPropagation();
       state.isDrawerOpen = !state.isDrawerOpen;
       drawer.classList.toggle('qa-hidden', !state.isDrawerOpen);
     };
-    closeBtn.onclick = () => {
+
+    closeBtn.onclick = (e) => {
+      e.stopPropagation();
       state.isDrawerOpen = false;
       drawer.classList.add('qa-hidden');
     };
 
     if (refreshBtn) {
-      refreshBtn.onclick = () => {
+      refreshBtn.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        state.isDrawerOpen = true;
         refreshBtn.innerText = 'Refreshing...';
         resetAndRescan();
-        setTimeout(() => (refreshBtn.innerText = '🔄 Refresh'), 600);
+        setTimeout(() => {
+          const newRefreshBtn = uiRoot.querySelector('#qa-refresh-btn');
+          if (newRefreshBtn) newRefreshBtn.innerText = '🔄 Refresh';
+        }, 600);
       };
     }
 
     // Platform Switcher
     uiRoot.querySelectorAll('.qa-platform-pill').forEach((pill) => {
-      pill.onclick = () => {
+      pill.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
         state.platform = pill.dataset.platform;
+        state.isDrawerOpen = true;
         evaluateOOS();
         renderUI();
       };
@@ -955,15 +970,20 @@
 
     // Tab Switcher
     uiRoot.querySelectorAll('.qa-tab-btn').forEach((tab) => {
-      tab.onclick = () => {
+      tab.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
         state.currentTab = tab.dataset.tab;
+        state.isDrawerOpen = true;
         renderUI();
       };
     });
 
     // Playbook Copy
     uiRoot.querySelectorAll('.qa-btn-copy-recipe').forEach((btn) => {
-      btn.onclick = () => {
+      btn.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
         const text = decodeURIComponent(btn.dataset.recipe);
         navigator.clipboard.writeText(text);
         btn.innerText = '✅ Copied!';
@@ -973,7 +993,9 @@
 
     // Bug Card Action Buttons
     uiRoot.querySelectorAll('.qa-btn-locate').forEach((btn) => {
-      btn.onclick = () => {
+      btn.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
         const b = state.bugs[parseInt(btn.dataset.index, 10)];
         if (b && b.element) {
           b.element.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -984,7 +1006,9 @@
     });
 
     uiRoot.querySelectorAll('.qa-btn-copy-title').forEach((btn) => {
-      btn.onclick = () => {
+      btn.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
         const b = state.bugs[parseInt(btn.dataset.index, 10)];
         const formatted = currentProfile.formatTitle(OS_NAME, PAGE_AREA, b.area, b.title);
         navigator.clipboard.writeText(formatted);
@@ -994,7 +1018,9 @@
     });
 
     uiRoot.querySelectorAll('.qa-btn-copy-steps').forEach((btn) => {
-      btn.onclick = () => {
+      btn.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
         const b = state.bugs[parseInt(btn.dataset.index, 10)];
         const stepsText = b.steps.map((s, idx) => `${idx + 1}. ${s}`).join('\n');
         navigator.clipboard.writeText(stepsText);
@@ -1004,7 +1030,9 @@
     });
 
     uiRoot.querySelectorAll('.qa-btn-copy-all').forEach((btn) => {
-      btn.onclick = () => {
+      btn.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
         const b = state.bugs[parseInt(btn.dataset.index, 10)];
         const formatted = currentProfile.formatTitle(OS_NAME, PAGE_AREA, b.area, b.title);
         const fullReport =
