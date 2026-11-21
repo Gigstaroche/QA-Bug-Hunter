@@ -554,24 +554,27 @@
       input.dispatchEvent(new Event('change', { bubbles: true }));
       showProbeToast('Testing Decimal 0.5...');
       setTimeout(() => {
-        if (!input || !document.contains(input)) return; // Guard: element may have been removed
-        const isBadInput = input.validity ? input.validity.badInput : false;
-        if (input.value === '0.5' && !isBadInput) {
-          addBug({
-            type: 'Functional',
-            area: PAGE_AREA,
-            title: `Quantity input accepts decimal value 0.5 on ${name}`,
-            steps: [
-              `Open Google Chrome on Windows 11 and navigate to: ${BASE_URL}/`,
-              `Navigate to: ${CURRENT_URL}`,
-              `Locate the quantity input field for ${name}`,
-              `Enter decimal quantity 0.5 and observe validation`
-            ],
-            expected: 'Quantity input must reject decimal numbers and enforce positive integers.',
-            actual: 'The field accepts 0.5 without display error or boundary validation.',
-            element: input,
-            severity: 'Medium'
-          });
+        try {
+          if (!input || !document.contains(input)) return;
+          if (input.value === '0.5') {
+            addBug({
+              type: 'Functional',
+              area: PAGE_AREA,
+              title: `Quantity input accepts decimal value 0.5 on ${name}`,
+              steps: [
+                `Open Google Chrome on Windows 11 and navigate to: ${BASE_URL}/`,
+                `Navigate to: ${CURRENT_URL}`,
+                `Locate the quantity input field for ${name}`,
+                `Enter decimal quantity 0.5 and observe validation`
+              ],
+              expected: 'Quantity input must reject decimal numbers and enforce positive integers.',
+              actual: 'The field accepts 0.5 without display error or boundary validation.',
+              element: input,
+              severity: 'Medium'
+            });
+          }
+        } catch (e) {
+          console.warn('[QA Bug Hunter] Decimal probe error:', e);
         }
       }, 700);
     } else if (probeType === 'negative') {
@@ -580,23 +583,27 @@
       input.dispatchEvent(new Event('change', { bubbles: true }));
       showProbeToast('Testing Negative -1...');
       setTimeout(() => {
-        if (!input || !document.contains(input)) return; // Guard: element may have been removed
-        if (input.value === '-1') {
-          addBug({
-            type: 'Functional',
-            area: PAGE_AREA,
-            title: `Quantity input accepts negative value -1 on ${name}`,
-            steps: [
-              `Open Google Chrome on Windows 11 and navigate to: ${BASE_URL}/`,
-              `Navigate to: ${CURRENT_URL}`,
-              `Locate the quantity selector for ${name}`,
-              `Enter negative value -1 and observe system behavior`
-            ],
-            expected: 'Quantity input should reject negative numbers.',
-            actual: 'The field accepts -1 without rejection, risking financial cart discrepancy.',
-            element: input,
-            severity: 'High'
-          });
+        try {
+          if (!input || !document.contains(input)) return;
+          if (input.value === '-1') {
+            addBug({
+              type: 'Functional',
+              area: PAGE_AREA,
+              title: `Quantity input accepts negative value -1 on ${name}`,
+              steps: [
+                `Open Google Chrome on Windows 11 and navigate to: ${BASE_URL}/`,
+                `Navigate to: ${CURRENT_URL}`,
+                `Locate the quantity selector for ${name}`,
+                `Enter negative value -1 and observe system behavior`
+              ],
+              expected: 'Quantity input should reject negative numbers.',
+              actual: 'The field accepts -1 without rejection, risking financial cart discrepancy.',
+              element: input,
+              severity: 'High'
+            });
+          }
+        } catch (e) {
+          console.warn('[QA Bug Hunter] Negative probe error:', e);
         }
       }, 700);
     } else if (probeType === 'stock') {
