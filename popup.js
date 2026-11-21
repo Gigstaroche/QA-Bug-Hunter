@@ -8,19 +8,20 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   // Load saved settings
-  if (chrome.storage && chrome.storage.sync) {
-    chrome.storage.sync.get(['checkMath', 'checkContent', 'checkMedia', 'highContrast'], (res) => {
-      if (res.checkMath !== undefined) toggles.checkMath.checked = res.checkMath;
-      if (res.checkContent !== undefined) toggles.checkContent.checked = res.checkContent;
-      if (res.checkMedia !== undefined) toggles.checkMedia.checked = res.checkMedia;
-      if (res.highContrast !== undefined) toggles.highContrast.checked = res.highContrast;
-    });
+  // Use chrome.storage.local (always available with the "storage" permission)
+  chrome.storage.local.get(['checkMath', 'checkContent', 'checkMedia', 'highContrast'], (res) => {
+    if (res.checkMath !== undefined && toggles.checkMath) toggles.checkMath.checked = res.checkMath;
+    if (res.checkContent !== undefined && toggles.checkContent) toggles.checkContent.checked = res.checkContent;
+    if (res.checkMedia !== undefined && toggles.checkMedia) toggles.checkMedia.checked = res.checkMedia;
+    if (res.highContrast !== undefined && toggles.highContrast) toggles.highContrast.checked = res.highContrast;
+  });
 
-    // Save changes
-    Object.keys(toggles).forEach((key) => {
+  // Save changes
+  Object.keys(toggles).forEach((key) => {
+    if (toggles[key]) {
       toggles[key].addEventListener('change', () => {
-        chrome.storage.sync.set({ [key]: toggles[key].checked });
+        chrome.storage.local.set({ [key]: toggles[key].checked });
       });
-    });
-  }
+    }
+  });
 });
