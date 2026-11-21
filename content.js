@@ -554,7 +554,9 @@
       input.dispatchEvent(new Event('change', { bubbles: true }));
       showProbeToast('Testing Decimal 0.5...');
       setTimeout(() => {
-        if (input.value === '0.5' && !input.validity.badInput) {
+        if (!input || !document.contains(input)) return; // Guard: element may have been removed
+        const isBadInput = input.validity ? input.validity.badInput : false;
+        if (input.value === '0.5' && !isBadInput) {
           addBug({
             type: 'Functional',
             area: PAGE_AREA,
@@ -578,6 +580,7 @@
       input.dispatchEvent(new Event('change', { bubbles: true }));
       showProbeToast('Testing Negative -1...');
       setTimeout(() => {
+        if (!input || !document.contains(input)) return; // Guard: element may have been removed
         if (input.value === '-1') {
           addBug({
             type: 'Functional',
