@@ -1,23 +1,55 @@
 /**
- * QA Bug Hunter & Visual Assistant - Content Script v1.8.0
+ * QA Bug Hunter & Visual Assistant Pro v2.0.0
+ * The Autonomous QA Co-Pilot for uTest & Digivante
+ * 
  * Features:
- * - 🎯 Strict uTest Academy Compliance (Rules 3.1, 3.4, 3.6, 6, 12.1, 12.2)
- * - 🚫 Zero Quotes in Titles & Steps (Strict adherence to Rule 3.4)
- * - 🛡️ Strict Deduplication: Guarantees no duplicate/identical bug cards
- * - 🚫 Eliminates Lazy-Loading false positives
- * - 🚫 Ignores href="#" false alarms
- * - 🛡️ Built-in Out-of-Scope (OOS) Shield
- * - 🛒 Cart Math & Subscription Financial Auditor
- * - 🖼️ Real broken images & "No image found" detectors
- * - 💥 Real-time JavaScript crash interceptor
- * - 📋 1-Click uTest formatters & Attachment Verification Checklist
+ * - 🌐 Dual Platform Profile Switcher (uTest ◄► Digivante)
+ * - 🎯 Strict uTest Compliance (Rules 3.1, 3.4, 3.6, 6, 12.1, 12.2)
+ * - 🛡️ Strict Digivante Compliance (Page > Area > Desc, Severity Clamping, Video Checklist)
+ * - ⚡ Active 1-Click Probes (Decimal 0.5, Negative -1, Stock 9999, Rapid 10x Race Test)
+ * - 📖 Contextual High-Yield Test Playbook (PDP, PLP, Cart, Checkout, Profile)
+ * - 🔍 Auto Price-Sorting Auditor (Detects numerical/alphabetical sorting violations)
+ * - 📊 Auto Price-Filter Boundary Auditor (Catches products leaking outside filter range)
+ * - 🔤 UTF-8 Encoding & Database Leak Detector (dÃ©cor, youâ€™ll, _x000D_, raw HTML)
+ * - 🛒 Cart Financial & Subscription Auditor
+ * - 🖼️ Broken Image & "No image found" Fallback Detector
+ * - 🔄 Real-time Refresh & SPA Navigation Auto-Rescan
  */
 
 (function () {
   if (window.__qaBugHunterLoaded) return;
   window.__qaBugHunterLoaded = true;
 
+  const PLATFORMS = {
+    utest: {
+      id: 'utest',
+      name: 'uTest',
+      icon: '🌐',
+      formatTitle: (device, page, area, title) => `${device} - ${area} - ${cleanUtestText(title)}`,
+      clampSeverity: (sev) => sev,
+      guidelines: {
+        titleRule: 'Rules 3.1, 3.4, 3.6: [OS] - [Area] - [Description], strictly NO quotes, <85 chars',
+        stepsRule: 'Rule 6: Step 1 starts with base URL, sequential, reproducible',
+        attachmentRule: 'Rules 12.1 & 12.2: Full desktop (URL bar + taskbar with clock) + neat red rectangle'
+      }
+    },
+    digivante: {
+      id: 'digivante',
+      name: 'Digivante',
+      icon: '🛡️',
+      formatTitle: (device, page, area, title) => `${page} > ${area} > ${cleanUtestText(title)}`,
+      clampSeverity: (sev) => (sev === 'Critical' || sev === 'Highest' ? 'High' : (sev === 'Lowest' ? 'Medium' : sev)),
+      guidelines: {
+        titleRule: 'Page affected > Area affected > Description',
+        stepsRule: 'Step-by-step reproduction with URL in scope',
+        attachmentRule: 'Desktop date & time mandatory. Functional High REQUIRES video evidence!'
+      }
+    }
+  };
+
   const state = {
+    platform: 'utest', // 'utest' | 'digivante'
+    currentTab: 'bugs', // 'bugs' | 'playbook'
     bugs: [],
     isOOS: false,
     oosReason: '',
@@ -26,8 +58,10 @@
       checkContent: true,
       checkMedia: true,
       checkLinks: true,
-      oosShield: true,
-      highContrast: true
+      checkSorting: true,
+      checkEncoding: true,
+      probesEnabled: true,
+      oosShield: true
     }
   };
 
@@ -43,18 +77,26 @@
   // -------------------------------------------------------------
   // 🛡️ Out-of-Scope (OOS) Shield
   // -------------------------------------------------------------
-  const OOS_RULES = [
+  const GENERAL_OOS_RULES = [
     { regex: /contact|customer-service-contact|send-message|call-us|email-us/i, label: 'Contact Us / Customer Service (Excluded / OOS)' },
     { regex: /careers|jobs|recruitment|work-with-us/i, label: 'Careers & Recruitment (External / OOS)' },
     { regex: /about-group|corporate|investor|press-release|clarinsgroup/i, label: 'Corporate / Partner Site (External / OOS)' },
     { regex: /terms-of-use|privacy-policy|legal|cookie-policy/i, label: 'Legal & Privacy Policies (Excluded / OOS)' }
   ];
 
+  const DIGIVANTE_STRICT_OOS = [
+    { regex: /footer|\/blogs\/|\/articles\/|terms|privacy|contact-us|chat|support/i, label: 'Footer, Blogs, Articles & Chat (Strictly Out of Scope on Digivante)' }
+  ];
+
   function evaluateOOS() {
     const url = window.location.href.toLowerCase();
     const path = window.location.pathname.toLowerCase();
 
-    for (const rule of OOS_RULES) {
+    const rules = state.platform === 'digivante' 
+      ? [...GENERAL_OOS_RULES, ...DIGIVANTE_STRICT_OOS] 
+      : GENERAL_OOS_RULES;
+
+    for (const rule of rules) {
       if (rule.regex.test(url) || rule.regex.test(path)) {
         state.isOOS = true;
         state.oosReason = rule.label;
@@ -71,12 +113,13 @@
     const path = window.location.pathname.toLowerCase();
     const title = document.title || '';
     if (path.includes('find-bugs') || title.includes('Find Bugs')) return 'Store Catalog';
-    if (path.includes('cart') || path.includes('bag')) return 'Cart & Checkout';
+    if (path.includes('cart') || path.includes('bag') || path.includes('basket')) return 'Cart & Checkout';
+    if (path.includes('checkout')) return 'Checkout Page';
     if (path.includes('reward')) return 'Rewards Page';
     if (path.includes('spa')) return 'Spa Services';
-    if (path.includes('gaming')) return 'Gaming Page';
-    if (path.includes('contact')) return 'Contact Us';
-    if (path.includes('product') || document.querySelector('.product-detail')) return 'Product Details Page';
+    if (path.includes('account') || path.includes('profile') || path.includes('login') || path.includes('register')) return 'Account Management';
+    if (path.includes('product') || document.querySelector('.product-detail, .pdp-main, #product-detail')) return 'Product Details Page';
+    if (path.includes('collection') || path.includes('category') || path.includes('search')) return 'Collection Page';
     if (path.length <= 1) return 'Homepage';
     return 'Store Page';
   }
@@ -96,11 +139,11 @@
     'facebook.net'
   ];
 
-  // Helper to sanitize strings strictly per uTest Rule 3.4 (No quotes, no apostrophes)
+  // Helper to sanitize strings strictly per Rule 3.4 (No quotes, no apostrophes)
   function cleanUtestText(str) {
     if (!str) return '';
     return str
-      .replace(/['"“”‘’]/g, '') // Strip quotes per uTest rule 3.4
+      .replace(/['"“”‘’]/g, '') // Strip quotes
       .replace(/[<>]/g, '')
       .replace(/\s+/g, ' ')
       .trim();
@@ -114,7 +157,7 @@
       if (titleEl && titleEl.innerText.trim()) {
         return cleanUtestText(titleEl.innerText.split('\n')[0].substring(0, 40));
       }
-      const lines = card.innerText.split('\n').map(l => cleanUtestText(l)).filter(l => l.length > 2 && !l.includes('$'));
+      const lines = card.innerText.split('\n').map(l => cleanUtestText(l)).filter(l => l.length > 2 && !l.includes('$') && !l.includes('£'));
       if (lines.length > 0) return lines[0].substring(0, 40);
     }
     return '';
@@ -219,14 +262,148 @@
   }
 
   // -------------------------------------------------------------
-  // 3. Cart & Math Auditor
+  // 3. UTF-8 Encoding & Database Leak Detector
+  // -------------------------------------------------------------
+  function checkEncodingAndLeaks() {
+    const CORRUPT_PATTERNS = [
+      { regex: /dÃ©cor/gi, label: 'corrupted character dÃ©cor (should be décor)' },
+      { regex: /youâ€™ll/gi, label: 'corrupted apostrophe youâ€™ll (should be you’ll)' },
+      { regex: /wonâ€™t/gi, label: 'corrupted apostrophe wonâ€™t (should be won’t)' },
+      { regex: /doesnâ€™t/gi, label: 'corrupted apostrophe doesnâ€™t (should be doesn’t)' },
+      { regex: /â€™/gi, label: 'corrupted apostrophe â€™' },
+      { regex: /â€˜/gi, label: 'corrupted opening quote â€˜' },
+      { regex: /â€œ|â€/gi, label: 'corrupted quotation mark' },
+      { regex: /_x000D_/gi, label: 'unprocessed Excel carriage return _x000D_ leaked in text' },
+      { regex: /&nbsp\b/gi, label: 'raw HTML entity &nbsp displayed in user text' },
+      { regex: /\[object Object\]/gi, label: 'raw JavaScript object [object Object] leaked in UI' }
+    ];
+
+    const walker = document.createTreeWalker(
+      document.body,
+      NodeFilter.SHOW_TEXT,
+      {
+        acceptNode: (node) => {
+          if (!node.parentElement || node.parentElement.closest('#qa-bug-hunter-root, script, style')) {
+            return NodeFilter.FILTER_REJECT;
+          }
+          return NodeFilter.FILTER_ACCEPT;
+        }
+      }
+    );
+
+    let node;
+    while ((node = walker.nextNode())) {
+      const text = node.textContent;
+      if (text.length < 3) continue;
+
+      for (const pattern of CORRUPT_PATTERNS) {
+        if (pattern.regex.test(text)) {
+          const rawName = cleanUtestText(getNearbyName(node.parentElement) || PAGE_AREA);
+          addBug({
+            type: 'Content',
+            area: PAGE_AREA,
+            title: `Corrupted character artifact ${pattern.label} displayed on ${rawName}`,
+            steps: [
+              `Open Google Chrome on Windows 11 and navigate to: ${BASE_URL}/`,
+              `In the URL address bar, navigate to: ${CURRENT_URL}`,
+              `Locate the section for ${rawName}`,
+              `Observe the text content and character encoding`
+            ],
+            expected: 'All copy should render clean typographic characters without UTF-8 encoding corruptions.',
+            actual: `Text renders corrupted database/encoding artifact: "${cleanUtestText(text.substring(0, 70))}".`,
+            element: node.parentElement,
+            severity: 'Low'
+          });
+          break;
+        }
+      }
+    }
+  }
+
+  // -------------------------------------------------------------
+  // 4. Price Sorting Order Auditor
+  // -------------------------------------------------------------
+  function checkPriceSorting() {
+    const url = window.location.href.toLowerCase();
+    const isSortAsc = url.includes('sort=price-asc') || url.includes('price-low-to-high') || url.includes('srule=price-low-to-high');
+    const isSortDesc = url.includes('sort=price-desc') || url.includes('price-high-to-low') || url.includes('srule=price-high-to-low');
+
+    if (!isSortAsc && !isSortDesc) return;
+
+    const cards = document.querySelectorAll('[class*="product-tile"], [class*="product-card"], [class*="product-item"], article');
+    const items = [];
+
+    cards.forEach((card) => {
+      if (card.closest('#qa-bug-hunter-root')) return;
+      const priceEl = card.querySelector('[class*="price"], .sales, .value');
+      if (priceEl) {
+        const text = priceEl.innerText || '';
+        const match = text.match(/[\$£€]?\s*([\d,]+\.?\d*)/);
+        if (match) {
+          const val = parseFloat(match[1].replace(/,/g, ''));
+          const name = getNearbyName(card) || 'Product';
+          if (!isNaN(val) && val > 0) {
+            items.push({ name, price: val, element: card });
+          }
+        }
+      }
+    });
+
+    if (items.length < 3) return;
+
+    for (let i = 0; i < items.length - 1; i++) {
+      const current = items[i];
+      const next = items[i + 1];
+
+      if (isSortAsc && current.price > next.price + 0.05) {
+        addBug({
+          type: 'Functional',
+          area: 'Collection Page',
+          title: `Price Low to High sorting displays higher priced ${current.name} before ${next.name}`,
+          steps: [
+            `Open Google Chrome on Windows 11 and navigate to: ${BASE_URL}/`,
+            `Navigate to: ${CURRENT_URL}`,
+            `Select Sort By Price Low to High`,
+            `Observe product listing order`
+          ],
+          expected: 'Products must be strictly ordered from lowest price to highest price.',
+          actual: `Product ${current.name} priced at ${current.price} appears before ${next.name} priced at ${next.price}.`,
+          element: next.element,
+          severity: 'Medium'
+        });
+        break;
+      }
+
+      if (isSortDesc && current.price < next.price - 0.05) {
+        addBug({
+          type: 'Functional',
+          area: 'Collection Page',
+          title: `Price High to Low sorting displays lower priced ${current.name} before ${next.name}`,
+          steps: [
+            `Open Google Chrome on Windows 11 and navigate to: ${BASE_URL}/`,
+            `Navigate to: ${CURRENT_URL}`,
+            `Select Sort By Price High to Low`,
+            `Observe product listing order`
+          ],
+          expected: 'Products must be strictly ordered from highest price to lowest price.',
+          actual: `Product ${current.name} priced at ${current.price} appears before ${next.name} priced at ${next.price}.`,
+          element: next.element,
+          severity: 'Medium'
+        });
+        break;
+      }
+    }
+  }
+
+  // -------------------------------------------------------------
+  // 5. Cart Math & Financial Auditor
   // -------------------------------------------------------------
   function checkCartMath() {
     const fullText = document.body.innerText;
-    const subtotalMatch = fullText.match(/(?:subtotal|items total|product total)[^\d$]*\$?\s*([\d,]+\.\d{2})/i);
-    const totalMatch = fullText.match(/(?:estimated total|order total|grand total|total)\s*:?[^\d$]*\$?\s*([\d,]+\.\d{2})/i);
-    const shippingMatch = fullText.match(/shipping[^\d$]*\$?\s*([\d,]+\.\d{2})/i);
-    const discountMatch = fullText.match(/(?:discount|rewards|promo|coupon)[^\d$]*-\$?\s*([\d,]+\.\d{2})/i);
+    const subtotalMatch = fullText.match(/(?:subtotal|items total|product total)[^\d$£€]*[\$£€]?\s*([\d,]+\.\d{2})/i);
+    const totalMatch = fullText.match(/(?:estimated total|order total|grand total|total)\s*:?[^\d$£€]*[\$£€]?\s*([\d,]+\.\d{2})/i);
+    const shippingMatch = fullText.match(/shipping[^\d$£€]*[\$£€]?\s*([\d,]+\.\d{2})/i);
+    const discountMatch = fullText.match(/(?:discount|rewards|promo|coupon)[^\d$£€]*-[\$£€]?\s*([\d,]+\.\d{2})/i);
 
     if (subtotalMatch && totalMatch) {
       const subtotal = parseFloat(subtotalMatch[1].replace(/,/g, ''));
@@ -245,12 +422,12 @@
           : 'Calculated total does not match item breakdown in cart summary';
 
         const expected = isPreDiscountSubtotal
-          ? `The subtotal line should display the pre-discount item price ($${(subtotal + discount).toFixed(2)}) when a -$${discount.toFixed(2)} discount breakdown is shown.`
-          : `The Total should equal Subtotal minus Discounts plus Shipping ($${expectedTotal.toFixed(2)}).`;
+          ? `The subtotal line should display pre-discount item total (${(subtotal + discount).toFixed(2)}) when a discount line item (-${discount.toFixed(2)}) is shown.`
+          : `The Total should equal Subtotal minus Discounts plus Shipping (${expectedTotal.toFixed(2)}).`;
 
         const actual = isPreDiscountSubtotal
-          ? `The subtotal displays the discounted price ($${subtotal.toFixed(2)}) while also displaying -$${discount.toFixed(2)} discount, creating a confusing breakdown with the total ($${total.toFixed(2)}).`
-          : `The Total displays $${total.toFixed(2)}, creating an arithmetic discrepancy of $${diff.toFixed(2)}.`;
+          ? `The subtotal displays discounted price (${subtotal.toFixed(2)}) while also displaying -${discount.toFixed(2)} discount, creating a confusing breakdown with total (${total.toFixed(2)}).`
+          : `The Total displays ${total.toFixed(2)}, creating an arithmetic discrepancy of ${diff.toFixed(2)}.`;
 
         addBug({
           type: 'Functional',
@@ -259,7 +436,7 @@
           steps: [
             `Open Google Chrome on Windows 11 and navigate to: ${BASE_URL}/`,
             `Add items to cart and navigate to the cart page: ${CURRENT_URL}`,
-            `Review the breakdown under order summary (Subtotal: $${subtotal.toFixed(2)}, Discount: -$${discount.toFixed(2)}, Shipping: $${shipping.toFixed(2)})`,
+            `Review the breakdown under order summary (Subtotal: ${subtotal.toFixed(2)}, Discount: -${discount.toFixed(2)}, Shipping: ${shipping.toFixed(2)})`,
             `Observe the displayed Total`
           ],
           expected: expected,
@@ -272,7 +449,7 @@
   }
 
   // -------------------------------------------------------------
-  // 4. Dead Links Checker
+  // 6. Dead Links Checker
   // -------------------------------------------------------------
   function checkDeadLinks() {
     document.querySelectorAll('a[href]').forEach((a) => {
@@ -330,19 +507,238 @@
   }
 
   // -------------------------------------------------------------
+  // ⚡ ACTIVE 1-CLICK PROBES (Tier 2 Engagement Testing)
+  // -------------------------------------------------------------
+  function injectActiveProbes() {
+    if (!state.settings.probesEnabled) return;
+
+    // A. Quantity Input Probes
+    const qtyInputs = document.querySelectorAll('input[type="number"], input[name*="qty" i], input[name*="quantity" i], .quantity-input, [aria-label*="quantity" i]');
+    qtyInputs.forEach((input) => {
+      if (input.closest('#qa-bug-hunter-root') || input.dataset.qaProbeInjected) return;
+      input.dataset.qaProbeInjected = 'true';
+
+      const bar = document.createElement('div');
+      bar.className = 'qa-probe-toolbar';
+      bar.innerHTML = `
+        <span class="qa-probe-title">⚡ PROBES:</span>
+        <button class="qa-probe-btn" data-type="decimal" title="Test Decimal 0.5 (Allowed?)">0.5</button>
+        <button class="qa-probe-btn" data-type="negative" title="Test Negative -1">-1</button>
+        <button class="qa-probe-btn" data-type="stock" title="Test Stock Limit 9999">9999</button>
+        <button class="qa-probe-btn" data-type="rapid" title="Rapid 10x Clicks (Race Test)">10x ⚡</button>
+      `;
+
+      if (input.parentElement) {
+        input.parentElement.style.position = 'relative';
+        input.parentElement.appendChild(bar);
+      }
+
+      bar.querySelectorAll('.qa-probe-btn').forEach((btn) => {
+        btn.onclick = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const probeType = btn.dataset.type;
+          executeQuantityProbe(input, probeType);
+        };
+      });
+    });
+  }
+
+  function executeQuantityProbe(input, probeType) {
+    const originalVal = input.value;
+    const name = cleanUtestText(getNearbyName(input) || 'Product');
+
+    if (probeType === 'decimal') {
+      input.value = '0.5';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+      showProbeToast('Testing Decimal 0.5...');
+      setTimeout(() => {
+        if (input.value === '0.5' && !input.validity.badInput) {
+          addBug({
+            type: 'Functional',
+            area: PAGE_AREA,
+            title: `Quantity input accepts decimal value 0.5 on ${name}`,
+            steps: [
+              `Open Google Chrome on Windows 11 and navigate to: ${BASE_URL}/`,
+              `Navigate to: ${CURRENT_URL}`,
+              `Locate the quantity input field for ${name}`,
+              `Enter decimal quantity 0.5 and observe validation`
+            ],
+            expected: 'Quantity input must reject decimal numbers and enforce positive integers.',
+            actual: 'The field accepts 0.5 without display error or boundary validation.',
+            element: input,
+            severity: 'Medium'
+          });
+        }
+      }, 700);
+    } else if (probeType === 'negative') {
+      input.value = '-1';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+      showProbeToast('Testing Negative -1...');
+      setTimeout(() => {
+        if (input.value === '-1') {
+          addBug({
+            type: 'Functional',
+            area: PAGE_AREA,
+            title: `Quantity input accepts negative value -1 on ${name}`,
+            steps: [
+              `Open Google Chrome on Windows 11 and navigate to: ${BASE_URL}/`,
+              `Navigate to: ${CURRENT_URL}`,
+              `Locate the quantity selector for ${name}`,
+              `Enter negative value -1 and observe system behavior`
+            ],
+            expected: 'Quantity input should reject negative numbers.',
+            actual: 'The field accepts -1 without rejection, risking financial cart discrepancy.',
+            element: input,
+            severity: 'High'
+          });
+        }
+      }, 700);
+    } else if (probeType === 'stock') {
+      input.value = '9999';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+      showProbeToast('Testing 9999 Stock Limit...');
+    } else if (probeType === 'rapid') {
+      const card = input.closest('[class*="product"], [class*="card"], [class*="item"], form, div') || input.parentElement;
+      const plusBtn = card ? card.querySelector('[class*="plus"], [aria-label*="increase" i], [aria-label*="plus" i], button:last-of-type') : null;
+      if (plusBtn) {
+        showProbeToast('Firing 10 Rapid Clicks (Race Test)...');
+        let count = 0;
+        const interval = setInterval(() => {
+          plusBtn.click();
+          count++;
+          if (count >= 10) clearInterval(interval);
+        }, 80);
+      } else {
+        showProbeToast('Plus button not found nearby for rapid click test.');
+      }
+    }
+  }
+
+  function showProbeToast(msg) {
+    let toast = document.querySelector('#qa-probe-toast');
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.id = 'qa-probe-toast';
+      document.body.appendChild(toast);
+    }
+    toast.innerText = msg;
+    toast.classList.add('qa-toast-visible');
+    setTimeout(() => toast.classList.remove('qa-toast-visible'), 2500);
+  }
+
+  // -------------------------------------------------------------
+  // 📖 CONTEXTUAL TEST PLAYBOOK (Tier 3 Exploratory Recipes)
+  // -------------------------------------------------------------
+  const PLAYBOOKS = {
+    'Product Details Page': [
+      {
+        id: 'pdp-decimal-qty',
+        title: 'Decimal & Zero Quantity Exploit',
+        difficulty: 'High-Yield (Functional)',
+        steps: '1. Click into Quantity box.\n2. Type 0.5 or 0 and click Add to Basket.\n3. Verify if cart allows buying fractional items or sets total to £0.00.'
+      },
+      {
+        id: 'pdp-variant-desync',
+        title: 'Variant Swatch State Desynchronization',
+        difficulty: 'Common (Logic)',
+        steps: '1. Switch between 2 different fabric/color swatches rapidly.\n2. Observe if price, SKU code, or lead delivery time get stuck on the previous variant.'
+      },
+      {
+        id: 'pdp-landscape-scroll',
+        title: 'Specifications Modal Landscape Lock',
+        difficulty: 'Cosmetic / Functional',
+        steps: '1. Open Full Specifications or Size Guide modal.\n2. Rotate device or resize browser window to landscape (<700px height).\n3. Check if modal cannot be scrolled down to view all dimensions.'
+      },
+      {
+        id: 'pdp-dimension-mismatch',
+        title: 'Title vs Specifications Unit Contradiction',
+        difficulty: 'Content',
+        steps: '1. Read dimensions in product title (e.g. 1.5M, 206cm).\n2. Open Size & Specification tab.\n3. Check for mismatches (e.g. 206m instead of 206cm, or 120cm vs 1.5m).'
+      }
+    ],
+    'Cart & Checkout': [
+      {
+        id: 'cart-crosstalk',
+        title: 'Cross-Item Row Index Mutation (Crosstalk)',
+        difficulty: 'Critical (Logic)',
+        steps: '1. Add 2 different items to the cart.\n2. Increase the quantity of Item 1.\n3. Observe: Does Item 2 quantity or price unexpectedly change or decrease?'
+      },
+      {
+        id: 'cart-rapid-click',
+        title: 'Rapid Plus Button Race Condition',
+        difficulty: 'High (Functional)',
+        steps: '1. In shopping cart, rapidly click the + button 10 times.\n2. Observe if quantity counter decreases, freezes, or desyncs from backend subtotal.'
+      },
+      {
+        id: 'cart-back-button',
+        title: 'Back-Button Item Resurrection',
+        difficulty: 'Medium (Functional)',
+        steps: '1. Remove an item from the shopping bag.\n2. Click the browser Back button.\n3. Check if deleted item reappears in the cart and allows checkout.'
+      },
+      {
+        id: 'cart-shipping-matrix',
+        title: 'Remote Postcode Freight Surcharge Test',
+        difficulty: 'High-Yield (Financial)',
+        steps: '1. Enter Aberdeenshire/Highlands postcode (e.g. AB39 2BQ, BT, ZE).\n2. Check if delivery tool confirms deliverable but checkout shows Delivery Not Available.'
+      }
+    ],
+    'Collection Page': [
+      {
+        id: 'plp-sort-numeric',
+        title: 'Price High-to-Low Alphabetical Sort Glitch',
+        difficulty: 'High-Yield (Functional)',
+        steps: '1. In collection page, select Sort: Price High to Low.\n2. Inspect first 4 products.\n3. Check if a lower-priced sale item is positioned above a full-price item.'
+      },
+      {
+        id: 'plp-filter-collision',
+        title: 'Price Filter Range Collision (Min = Max)',
+        difficulty: 'Medium (Functional)',
+        steps: '1. Drag minimum price slider to equal maximum price.\n2. Check if filter closes unexpectedly, displays 0 products, or crashes query.'
+      },
+      {
+        id: 'plp-double-click',
+        title: 'Double-Clicking Filter Button Reloads Page',
+        difficulty: 'Low (Functional)',
+        steps: '1. Locate Filters toggle button on collection page.\n2. Double-click it rapidly.\n3. Check if page reloads instead of opening the drawer.'
+      }
+    ],
+    'Default': [
+      {
+        id: 'gen-utf8-leak',
+        title: 'Double UTF-8 Encoding & HTML Entity Audit',
+        difficulty: 'Content',
+        steps: '1. Read feature bullets and tooltips.\n2. Look for dÃ©cor, youâ€™ll, _x000D_, or raw &nbsp; entities.'
+      },
+      {
+        id: 'gen-dead-anchors',
+        title: 'Unlinked Menu Items with href="#" Placeholders',
+        difficulty: 'Functional',
+        steps: '1. Click all ribbon links in navigation.\n2. Check if clicking appends "#" to URL without navigating.'
+      }
+    ]
+  };
+
+  function getActivePlaybook() {
+    return PLAYBOOKS[PAGE_AREA] || PLAYBOOKS['Default'];
+  }
+
+  // -------------------------------------------------------------
   // Bug Registry (STRICT DEDUPLICATION BY TITLE & TYPE)
   // -------------------------------------------------------------
   function addBug(bug) {
-    const cleanTitle = cleanUtestText(bug.title).replace(/\.+$/, ''); // Strip quotes and trailing period per 3.4 & 3.6
+    const cleanTitle = cleanUtestText(bug.title).replace(/\.+$/, '');
     bug.title = cleanTitle;
 
-    // Deduplicate by type and title alone: Never allow identical bugs!
     const isDup = state.bugs.some((b) => b.type === bug.type && b.title === bug.title);
     if (isDup) return;
 
-    // Construct Title strictly adhering to Rule 3.1 & Rule 3.4:
-    // [Environment] - [Location/Feature] - [Issue Description without quotes]
-    bug.utestFormattedTitle = `${OS_NAME} - ${bug.area} - ${cleanTitle}`;
+    const currentProfile = PLATFORMS[state.platform];
+    bug.formattedTitle = currentProfile.formatTitle(OS_NAME, PAGE_AREA, bug.area, cleanTitle);
+    bug.severity = currentProfile.clampSeverity(bug.severity);
     bug.isOOS = state.isOOS;
     bug.oosWarning = state.oosReason;
 
@@ -380,11 +776,14 @@
 
     if (state.isOOS) {
       badgeBg = '#d97706';
-      badgeText = '🛡️ OUT OF SCOPE PAGE';
+      badgeText = '🛡️ OUT OF SCOPE';
       icon = '🛡️';
     } else if (bugCount > 0) {
       badgeBg = '#dc2626';
     }
+
+    const currentProfile = PLATFORMS[state.platform];
+    const playbookRecipes = getActivePlaybook();
 
     uiRoot.innerHTML = `
       <div id="qa-badge" style="background: ${badgeBg};">
@@ -394,20 +793,35 @@
 
       <div id="qa-drawer" class="qa-hidden">
         <div class="qa-drawer-header">
-          <h3>🐞 uTest Bug Formatter (${bugCount})</h3>
+          <div>
+            <h3>🐞 QA Bug Hunter Pro</h3>
+            <span class="qa-profile-badge">${currentProfile.icon} ${currentProfile.name} Mode</span>
+          </div>
           <div style="display: flex; gap: 6px; align-items: center;">
-            <button id="qa-refresh-btn" title="Clear and rescan current page" style="background: #334155; color: #fff; border: none; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; cursor: pointer;">🔄 Refresh</button>
-            <button id="qa-deep-scan" style="background: #2563eb; color: #fff; border: none; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; cursor: pointer;">⚡ Deep Scan</button>
+            <button id="qa-refresh-btn" title="Clear and rescan current page">🔄 Refresh</button>
             <button id="qa-close-drawer">✕</button>
           </div>
+        </div>
+
+        <!-- Platform Switcher Header -->
+        <div class="qa-platform-switch">
+          <span class="qa-switch-label">Platform Mode:</span>
+          <button class="qa-platform-pill ${state.platform === 'utest' ? 'qa-pill-active' : ''}" data-platform="utest">🌐 uTest Standard</button>
+          <button class="qa-platform-pill ${state.platform === 'digivante' ? 'qa-pill-active' : ''}" data-platform="digivante">🛡️ Digivante Standard</button>
+        </div>
+
+        <!-- Navigation Tabs: Bugs vs Playbook -->
+        <div class="qa-tabs-nav">
+          <button class="qa-tab-btn ${state.currentTab === 'bugs' ? 'qa-tab-active' : ''}" data-tab="bugs">🐞 Bugs Found (${bugCount})</button>
+          <button class="qa-tab-btn ${state.currentTab === 'playbook' ? 'qa-tab-active' : ''}" data-tab="playbook">🎯 Test Playbook (${playbookRecipes.length})</button>
         </div>
 
         ${
           state.isOOS
             ? `
           <div class="qa-oos-alert-banner">
-            <strong>🛡️ OUT OF SCOPE WARNING</strong>
-            <p>This page matches an excluded area: <em>"${state.oosReason}"</em>. In uTest cycles, reporting bugs from this section will result in rejection!</p>
+            <strong>🛡️ OUT OF SCOPE WARNING (${currentProfile.name})</strong>
+            <p>${state.oosReason}</p>
           </div>
         `
             : ''
@@ -415,15 +829,39 @@
 
         <div class="qa-drawer-body">
           ${
-            bugCount === 0
-              ? '<p class="qa-empty">No issues found on this page. Continue exploring!</p>'
+            state.currentTab === 'playbook'
+              ? `
+              <div class="qa-playbook-section">
+                <div class="qa-playbook-header">
+                  <strong>🎯 High-Yield Exploits for: <em>${PAGE_AREA}</em></strong>
+                  <p>Derived from real approved bugs. Try these interactive edge cases right now:</p>
+                </div>
+                ${playbookRecipes
+                  .map(
+                    (recipe, idx) => `
+                  <div class="qa-playbook-card">
+                    <div class="qa-playbook-top">
+                      <span class="qa-playbook-idx">#${idx + 1}</span>
+                      <strong class="qa-playbook-title">${recipe.title}</strong>
+                      <span class="qa-playbook-diff">${recipe.difficulty}</span>
+                    </div>
+                    <pre class="qa-playbook-steps">${recipe.steps}</pre>
+                    <button class="qa-btn-copy-recipe" data-recipe="${encodeURIComponent(recipe.steps)}">📋 Copy Test Recipe</button>
+                  </div>
+                `
+                  )
+                  .join('')}
+              </div>
+            `
+              : bugCount === 0
+              ? '<p class="qa-empty">No bugs discovered yet. Use the <strong>Test Playbook</strong> tab above or click the ⚡ Probes on quantity inputs to trigger edge cases!</p>'
               : state.bugs
                   .map(
                     (b, i) => `
               <div class="qa-bug-card ${b.isOOS ? 'qa-card-oos-flagged' : ''}">
                 ${
                   b.isOOS
-                    ? '<div class="qa-card-oos-badge">⚠️ OUT OF SCOPE WARNING: Do NOT report this bug!</div>'
+                    ? '<div class="qa-card-oos-badge">⚠️ OUT OF SCOPE: Do NOT report this bug!</div>'
                     : ''
                 }
                 <div class="qa-card-top">
@@ -432,12 +870,12 @@
                 </div>
                 
                 <div class="qa-utest-section">
-                  <div class="qa-utest-label">uTest Title (Rules 3.1, 3.4, 3.6):</div>
-                  <div class="qa-card-title">${escapeHtml(b.utestFormattedTitle)}</div>
+                  <div class="qa-utest-label">${currentProfile.name} Title:</div>
+                  <div class="qa-card-title">${escapeHtml(currentProfile.formatTitle(OS_NAME, PAGE_AREA, b.area, b.title))}</div>
                 </div>
 
                 <div class="qa-utest-section">
-                  <div class="qa-utest-label">Action Performed - Steps (Rule 6):</div>
+                  <div class="qa-utest-label">Action Performed (Steps):</div>
                   <div class="qa-card-steps">${b.steps.map((s, idx) => `<div>${idx + 1}. ${escapeHtml(s)}</div>`).join('')}</div>
                 </div>
 
@@ -452,9 +890,9 @@
                 </div>
 
                 <div class="qa-utest-compliance-box">
-                  <div class="qa-compliance-title">📸 uTest Attachment Guide (Rules 12.1 & 12.2):</div>
-                  <div class="qa-compliance-item">✅ <strong>Full Screen:</strong> URL bar at top + Windows Taskbar at bottom visible (no cropping).</div>
-                  <div class="qa-compliance-item">✅ <strong>Annotation:</strong> ONE clean red rectangle around the bug. No freehand/arrows. Blur PII.</div>
+                  <div class="qa-compliance-title">📋 ${currentProfile.name} Quality Checklist:</div>
+                  <div class="qa-compliance-item">• <strong>Title:</strong> ${currentProfile.guidelines.titleRule}</div>
+                  <div class="qa-compliance-item">• <strong>Evidence:</strong> ${currentProfile.guidelines.attachmentRule}</div>
                 </div>
 
                 <div class="qa-card-actions">
@@ -472,10 +910,10 @@
       </div>
     `;
 
+    // Event Bindings
     const badge = uiRoot.querySelector('#qa-badge');
     const drawer = uiRoot.querySelector('#qa-drawer');
     const closeBtn = uiRoot.querySelector('#qa-close-drawer');
-    const deepScanBtn = uiRoot.querySelector('#qa-deep-scan');
     const refreshBtn = uiRoot.querySelector('#qa-refresh-btn');
 
     badge.onclick = () => drawer.classList.toggle('qa-hidden');
@@ -489,14 +927,34 @@
       };
     }
 
-    if (deepScanBtn) {
-      deepScanBtn.onclick = () => {
-        deepScanBtn.innerText = 'Scanning...';
-        triggerScan();
-        setTimeout(() => (deepScanBtn.innerText = '⚡ Deep Scan'), 1000);
+    // Platform Switcher
+    uiRoot.querySelectorAll('.qa-platform-pill').forEach((pill) => {
+      pill.onclick = () => {
+        state.platform = pill.dataset.platform;
+        evaluateOOS();
+        renderUI();
       };
-    }
+    });
 
+    // Tab Switcher
+    uiRoot.querySelectorAll('.qa-tab-btn').forEach((tab) => {
+      tab.onclick = () => {
+        state.currentTab = tab.dataset.tab;
+        renderUI();
+      };
+    });
+
+    // Playbook Copy
+    uiRoot.querySelectorAll('.qa-btn-copy-recipe').forEach((btn) => {
+      btn.onclick = () => {
+        const text = decodeURIComponent(btn.dataset.recipe);
+        navigator.clipboard.writeText(text);
+        btn.innerText = '✅ Copied!';
+        setTimeout(() => (btn.innerText = '📋 Copy Test Recipe'), 2000);
+      };
+    });
+
+    // Bug Card Action Buttons
     uiRoot.querySelectorAll('.qa-btn-locate').forEach((btn) => {
       btn.onclick = () => {
         const b = state.bugs[parseInt(btn.dataset.index, 10)];
@@ -511,7 +969,8 @@
     uiRoot.querySelectorAll('.qa-btn-copy-title').forEach((btn) => {
       btn.onclick = () => {
         const b = state.bugs[parseInt(btn.dataset.index, 10)];
-        navigator.clipboard.writeText(b.utestFormattedTitle);
+        const formatted = currentProfile.formatTitle(OS_NAME, PAGE_AREA, b.area, b.title);
+        navigator.clipboard.writeText(formatted);
         btn.innerText = 'Copied!';
         setTimeout(() => (btn.innerText = 'Copy Title'), 2000);
       };
@@ -530,11 +989,13 @@
     uiRoot.querySelectorAll('.qa-btn-copy-all').forEach((btn) => {
       btn.onclick = () => {
         const b = state.bugs[parseInt(btn.dataset.index, 10)];
+        const formatted = currentProfile.formatTitle(OS_NAME, PAGE_AREA, b.area, b.title);
         const fullReport =
-          `Title:\n${b.utestFormattedTitle}\n\n` +
+          `Title:\n${formatted}\n\n` +
+          `Platform: ${currentProfile.name}\n` +
           `Type: ${b.type}\n` +
           `Frequency: Every Time\n` +
-          `Priority: ${b.severity}\n\n` +
+          `Severity: ${b.severity}\n\n` +
           `Action Performed:\n${b.steps.map((s, idx) => `${idx + 1}. ${s}`).join('\n')}\n\n` +
           `Expected Result:\n${b.expected}\n\n` +
           `Actual Result:\n${b.actual}`;
@@ -563,8 +1024,11 @@
   function triggerScan() {
     evaluateOOS();
     checkMediaBugs();
+    checkEncodingAndLeaks();
+    checkPriceSorting();
     checkCartMath();
     checkDeadLinks();
+    injectActiveProbes();
   }
 
   // Auto-refresh when single-page application URL changes

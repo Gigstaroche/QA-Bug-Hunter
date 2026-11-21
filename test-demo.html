@@ -134,5 +134,25 @@
     <p>Order total: <strong>€1,299.00 USD</strong></p>
     <p><em>(The currency symbol and currency code do not match.)</em></p>
   </div>
+
+  <!-- 15. Active 1-Click Probes (Quantity Exploit Testing) -->
+  <div class="card">
+    <h2>15. ⚡ Active 1-Click Probes (Engagement Testing)</h2>
+    <p>Hover over or click into the quantity box below. Use the floating probe buttons to test <strong>0.5 decimal</strong>, <strong>-1 negative</strong>, or <strong>10x rapid clicks</strong>:</p>
+    <div style="display: flex; align-items: center; gap: 10px; margin-top: 35px;">
+      <label><strong>Quantity:</strong></label>
+      <input type="number" name="quantity" class="quantity-input" value="1" min="1" max="10" style="padding: 6px 10px; border-radius: 6px; border: 1px solid #cbd5e1; width: 70px;">
+      <button type="button" class="plus-btn" onclick="let q = this.previousElementSibling; q.value = parseInt(q.value || 0) + 1;">+</button>
+      <button type="button">Add to Basket</button>
+    </div>
+  </div>
+
+  <!-- 16. UTF-8 & Database Leaks -->
+  <div class="card">
+    <h2>16. UTF-8 Corruptions & Database Leaks</h2>
+    <p>Premium Living Room <strong>dÃ©cor</strong> collection.</p>
+    <p>Product: <em>Acetylated hyaluronic acid_x000D_</em></p>
+    <p>Key Feature: <em>We know youâ€™ll love this elegant finish.</em></p>
+  </div>
 </body>
 </html>

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "QA Bug Hunter & Visual Assistant",
-  "version": "1.8.0",
-  "description": "Real-time QA testing companion: strictly adheres to uTest guidelines (Rules 3.1, 3.4, 3.6, 6, 12.1, 12.2), detects cart math discrepancies, broken images, and dead links.",
+  "name": "QA Bug Hunter & Co-Pilot Pro",
+  "version": "2.0.0",
+  "description": "Autonomous QA Co-Pilot for uTest and Digivante: Active 1-Click Probes, Contextual Test Playbook, Price Sorting Auditor, and UTF-8 Leak Detector.",
   "permissions": [
     "activeTab",
     "storage"
@@ -29,7 +29,9 @@
       "exclude_matches": [
         "*://*.utest.com/*",
         "*://platform.utest.com/*",
-        "*://chat.utest.com/*"
+        "*://chat.utest.com/*",
+        "*://*.digivante.com/*",
+        "*://portal.digivante.com/*"
       ],
       "js": ["content.js"],
       "css": ["styles.css"],
