@@ -50,6 +50,7 @@
   const state = {
     platform: 'utest', // 'utest' | 'digivante'
     currentTab: 'bugs', // 'bugs' | 'playbook'
+    isDrawerOpen: false,
     bugs: [],
     isOOS: false,
     oosReason: '',
@@ -801,7 +802,7 @@
         <span class="qa-count">${badgeText}</span>
       </div>
 
-      <div id="qa-drawer" class="qa-hidden">
+      <div id="qa-drawer" class="${state.isDrawerOpen ? '' : 'qa-hidden'}">
         <div class="qa-drawer-header">
           <div>
             <h3>🐞 QA Bug Hunter Pro</h3>
@@ -926,8 +927,14 @@
     const closeBtn = uiRoot.querySelector('#qa-close-drawer');
     const refreshBtn = uiRoot.querySelector('#qa-refresh-btn');
 
-    badge.onclick = () => drawer.classList.toggle('qa-hidden');
-    closeBtn.onclick = () => drawer.classList.add('qa-hidden');
+    badge.onclick = () => {
+      state.isDrawerOpen = !state.isDrawerOpen;
+      drawer.classList.toggle('qa-hidden', !state.isDrawerOpen);
+    };
+    closeBtn.onclick = () => {
+      state.isDrawerOpen = false;
+      drawer.classList.add('qa-hidden');
+    };
 
     if (refreshBtn) {
       refreshBtn.onclick = () => {
