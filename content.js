@@ -118,9 +118,9 @@
     if (path.includes('checkout')) return 'Checkout Page';
     if (path.includes('reward')) return 'Rewards Page';
     if (path.includes('spa')) return 'Spa Services';
-    if (path.includes('account') || path.includes('profile') || path.includes('login') || path.includes('register')) return 'Account Management';
-    if (path.includes('product') || document.querySelector('.product-detail, .pdp-main, #product-detail')) return 'Product Details Page';
-    if (path.includes('collection') || path.includes('category') || path.includes('search')) return 'Collection Page';
+    if (path.includes('account') || path.includes('profile') || path.includes('login') || path.includes('register') || path.includes('sign-in')) return 'Account Management';
+    if (path.includes('product') || path.includes('/p/') || document.querySelector('.product-detail, .pdp-main, #product-detail, [data-testid*="pdp" i]')) return 'Product Details Page';
+    if (path.includes('collection') || path.includes('category') || path.includes('search') || path.includes('/c/') || path.includes('/l/')) return 'Collection Page';
     if (path.length <= 1) return 'Homepage';
     return 'Store Page';
   }
@@ -513,8 +513,10 @@
   function injectActiveProbes() {
     if (!state.settings.probesEnabled) return;
 
-    // A. Quantity Input Probes
-    const qtyInputs = document.querySelectorAll('input[type="number"], input[name*="qty" i], input[name*="quantity" i], .quantity-input, [aria-label*="quantity" i]');
+    // A. Quantity Inputs (standard inputs & text fields for qty)
+    const qtyInputs = document.querySelectorAll(
+      'input[type="number"], input[name*="qty" i], input[name*="quantity" i], input[id*="qty" i], input[id*="quantity" i], .quantity-input, [aria-label*="quantity" i], [data-testid*="quantity-input" i]'
+    );
     qtyInputs.forEach((input) => {
       if (input.closest('#qa-bug-hunter-root') || input.dataset.qaProbeInjected) return;
       input.dataset.qaProbeInjected = 'true';
@@ -523,15 +525,14 @@
       bar.className = 'qa-probe-toolbar';
       bar.innerHTML = `
         <span class="qa-probe-title">⚡ PROBES:</span>
-        <button type="button" class="qa-probe-btn" data-type="decimal" title="Test Decimal 0.5 (Allowed?)">0.5</button>
+        <button type="button" class="qa-probe-btn" data-type="decimal" title="Test Decimal 0.5">0.5</button>
         <button type="button" class="qa-probe-btn" data-type="negative" title="Test Negative -1">-1</button>
         <button type="button" class="qa-probe-btn" data-type="stock" title="Test Stock Limit 9999">9999</button>
         <button type="button" class="qa-probe-btn" data-type="rapid" title="Rapid 10x Clicks (Race Test)">10x ⚡</button>
       `;
 
       if (input.parentElement) {
-        input.parentElement.style.position = 'relative';
-        input.parentElement.appendChild(bar);
+        input.parentElement.insertBefore(bar, input);
       }
 
       bar.querySelectorAll('.qa-probe-btn').forEach((btn) => {
@@ -543,6 +544,76 @@
         };
       });
     });
+
+    // B. Quantity Select Dropdowns (Marks & Spencer, ASOS, Shopify, etc.)
+    const qtySelects = document.querySelectorAll(
+      'select[name*="quantity" i], select[name*="qty" i], select[aria-label*="quantity" i], select[id*="quantity" i], select[data-testid*="quantity" i], select.quantity-select'
+    );
+    qtySelects.forEach((select) => {
+      if (select.closest('#qa-bug-hunter-root') || select.dataset.qaProbeInjected) return;
+      select.dataset.qaProbeInjected = 'true';
+
+      const bar = document.createElement('div');
+      bar.className = 'qa-probe-toolbar';
+      bar.innerHTML = `
+        <span class="qa-probe-title">⚡ QTY SELECT:</span>
+        <button type="button" class="qa-probe-btn" data-type="max-select" title="Select maximum available quantity">Max Qty</button>
+        <button type="button" class="qa-probe-btn" data-type="audit-select" title="Verify options are valid positive integers">Audit</button>
+      `;
+
+      if (select.parentElement) {
+        select.parentElement.insertBefore(bar, select);
+      }
+
+      bar.querySelectorAll('.qa-probe-btn').forEach((btn) => {
+        btn.onclick = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          executeSelectProbe(select, btn.dataset.type);
+        };
+      });
+    });
+
+    // C. Custom Button Steppers (e.g. M&S / modern React steppers)
+    const steppers = document.querySelectorAll(
+      '[data-testid*="quantity-stepper" i], [class*="quantity-stepper" i], [class*="qty-stepper" i], [data-component*="quantity" i]'
+    );
+    steppers.forEach((stepper) => {
+      if (stepper.closest('#qa-bug-hunter-root') || stepper.dataset.qaProbeInjected) return;
+      if (stepper.querySelector('[data-qa-probe-injected]')) return;
+      stepper.dataset.qaProbeInjected = 'true';
+
+      const bar = document.createElement('div');
+      bar.className = 'qa-probe-toolbar';
+      bar.innerHTML = `
+        <span class="qa-probe-title">⚡ STEPPER:</span>
+        <button type="button" class="qa-probe-btn" data-type="rapid-stepper" title="Test 10x Rapid Clicks on Stepper">10x ⚡</button>
+      `;
+
+      if (stepper.parentElement) {
+        stepper.parentElement.insertBefore(bar, stepper);
+      }
+
+      const btn = bar.querySelector('.qa-probe-btn');
+      if (btn) {
+        btn.onclick = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const plus = stepper.querySelector('button:last-of-type, [class*="increase" i], [class*="plus" i], [aria-label*="increase" i]');
+          if (plus) {
+            showProbeToast('Firing 10 Rapid Clicks on Stepper...');
+            let count = 0;
+            const interval = setInterval(() => {
+              plus.click();
+              count++;
+              if (count >= 10) clearInterval(interval);
+            }, 80);
+          } else {
+            showProbeToast('Plus button not found in stepper.');
+          }
+        };
+      }
+    });
   }
 
   function executeQuantityProbe(input, probeType) {
@@ -553,65 +624,88 @@
       input.value = '0.5';
       input.dispatchEvent(new Event('input', { bubbles: true }));
       input.dispatchEvent(new Event('change', { bubbles: true }));
-      showProbeToast('Testing Decimal 0.5...');
+      
       setTimeout(() => {
         try {
           if (!input || !document.contains(input)) return;
-          if (input.value === '0.5') {
-            addBug({
-              type: 'Functional',
-              area: PAGE_AREA,
-              title: `Quantity input accepts decimal value 0.5 on ${name}`,
-              steps: [
-                `Open Google Chrome on Windows 11 and navigate to: ${BASE_URL}/`,
-                `Navigate to: ${CURRENT_URL}`,
-                `Locate the quantity input field for ${name}`,
-                `Enter decimal quantity 0.5 and observe validation`
-              ],
-              expected: 'Quantity input must reject decimal numbers and enforce positive integers.',
-              actual: 'The field accepts 0.5 without display error or boundary validation.',
-              element: input,
-              severity: 'Medium'
-            });
+
+          // Check if site natively rejected it or marked it invalid
+          const isInvalid = !input.checkValidity() || input.getAttribute('aria-invalid') === 'true' || input.classList.contains('error') || input.classList.contains('is-invalid');
+          const errorMsg = input.parentElement ? input.parentElement.querySelector('[class*="error" i], [role="alert"]') : null;
+
+          if (isInvalid || errorMsg || input.value !== '0.5') {
+            showProbeToast('✅ Site correctly rejected 0.5: Validation active.');
+          } else {
+            // Field accepts 0.5 in UI: prompt tester to check if Add to Bag actually processes it
+            showProbeToast(
+              `⚡ Injected 0.5 into ${name}! Click "Add to Bag" to verify checkout.`,
+              'Log as Bug if Cart Accepted',
+              () => {
+                addBug({
+                  type: 'Functional',
+                  area: PAGE_AREA,
+                  title: `Quantity input accepts decimal value 0.5 on ${name}`,
+                  steps: [
+                    `Open Google Chrome on Windows 11 and navigate to: ${BASE_URL}/`,
+                    `Navigate to: ${CURRENT_URL}`,
+                    `Locate the quantity input field for ${name}`,
+                    `Enter decimal quantity 0.5 and add product to bag`
+                  ],
+                  expected: 'Quantity input must reject decimal numbers and enforce positive integers.',
+                  actual: 'The system accepts decimal quantity 0.5 and adds item without whole-integer validation.',
+                  element: input,
+                  severity: 'Medium'
+                });
+              }
+            );
           }
         } catch (e) {
           console.warn('[QA Bug Hunter] Decimal probe error:', e);
         }
-      }, 700);
+      }, 500);
     } else if (probeType === 'negative') {
       input.value = '-1';
       input.dispatchEvent(new Event('input', { bubbles: true }));
       input.dispatchEvent(new Event('change', { bubbles: true }));
-      showProbeToast('Testing Negative -1...');
+      
       setTimeout(() => {
         try {
           if (!input || !document.contains(input)) return;
-          if (input.value === '-1') {
-            addBug({
-              type: 'Functional',
-              area: PAGE_AREA,
-              title: `Quantity input accepts negative value -1 on ${name}`,
-              steps: [
-                `Open Google Chrome on Windows 11 and navigate to: ${BASE_URL}/`,
-                `Navigate to: ${CURRENT_URL}`,
-                `Locate the quantity selector for ${name}`,
-                `Enter negative value -1 and observe system behavior`
-              ],
-              expected: 'Quantity input should reject negative numbers.',
-              actual: 'The field accepts -1 without rejection, risking financial cart discrepancy.',
-              element: input,
-              severity: 'High'
-            });
+          const isInvalid = !input.checkValidity() || input.getAttribute('aria-invalid') === 'true' || input.classList.contains('error');
+          if (isInvalid || input.value !== '-1') {
+            showProbeToast('✅ Site correctly rejected negative -1.');
+          } else {
+            showProbeToast(
+              `⚡ Injected -1 into ${name}! Check if Add to Bag allows negative quantity.`,
+              'Log as Bug if Cart Accepted',
+              () => {
+                addBug({
+                  type: 'Functional',
+                  area: PAGE_AREA,
+                  title: `Quantity input accepts negative value -1 on ${name}`,
+                  steps: [
+                    `Open Google Chrome on Windows 11 and navigate to: ${BASE_URL}/`,
+                    `Navigate to: ${CURRENT_URL}`,
+                    `Locate the quantity selector for ${name}`,
+                    `Enter negative value -1 and attempt to add to cart`
+                  ],
+                  expected: 'Quantity input should reject negative numbers.',
+                  actual: 'The field accepts negative value -1 without rejection, risking financial cart discrepancy.',
+                  element: input,
+                  severity: 'High'
+                });
+              }
+            );
           }
         } catch (e) {
           console.warn('[QA Bug Hunter] Negative probe error:', e);
         }
-      }, 700);
+      }, 500);
     } else if (probeType === 'stock') {
       input.value = '9999';
       input.dispatchEvent(new Event('input', { bubbles: true }));
       input.dispatchEvent(new Event('change', { bubbles: true }));
-      showProbeToast('Testing 9999 Stock Limit...');
+      showProbeToast(`⚡ Injected 9999 into ${name}. Click Add to Bag to check stock limits.`);
     } else if (probeType === 'rapid') {
       const card = input.closest('[class*="product"], [class*="card"], [class*="item"], form, div') || input.parentElement;
       const plusBtn = card ? card.querySelector('[class*="plus"], [aria-label*="increase" i], [aria-label*="plus" i], button:last-of-type') : null;
@@ -629,16 +723,66 @@
     }
   }
 
-  function showProbeToast(msg) {
+  function executeSelectProbe(select, type) {
+    if (type === 'max-select') {
+      const options = select.options;
+      if (options.length > 0) {
+        select.selectedIndex = options.length - 1;
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+        showProbeToast(`⚡ Selected Max Quantity: ${options[options.length - 1].text}`);
+      }
+    } else if (type === 'audit-select') {
+      const vals = Array.from(select.options).map((o) => parseFloat(o.value)).filter((v) => !isNaN(v));
+      const hasInvalid = vals.some((v) => v <= 0 || !Number.isInteger(v));
+      if (hasInvalid) {
+        addBug({
+          type: 'Functional',
+          area: PAGE_AREA,
+          title: 'Quantity dropdown contains non-integer or zero values',
+          steps: [
+            `Open Google Chrome on Windows 11 and navigate to: ${BASE_URL}/`,
+            `Navigate to: ${CURRENT_URL}`,
+            `Inspect the quantity dropdown options`
+          ],
+          expected: 'Quantity dropdown should only list positive integers (1, 2, 3...).',
+          actual: `Dropdown options include invalid values: ${vals.join(', ')}.`,
+          element: select,
+          severity: 'Medium'
+        });
+      } else {
+        showProbeToast(`✅ Dropdown safe: integers only (1 to ${vals[vals.length - 1]}). Decimals prevented by design.`);
+      }
+    }
+  }
+
+  function showProbeToast(msg, btnText, btnCallback) {
     let toast = document.querySelector('#qa-probe-toast');
     if (!toast) {
       toast = document.createElement('div');
       toast.id = 'qa-probe-toast';
       document.body.appendChild(toast);
     }
-    toast.innerText = msg;
+    
+    toast.innerHTML = `<span>${msg}</span>`;
+    
+    if (btnText && btnCallback) {
+      const btn = document.createElement('button');
+      btn.className = 'qa-toast-btn';
+      btn.innerText = btnText;
+      btn.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        btnCallback();
+        btn.innerText = '✅ Logged to Bug List!';
+        setTimeout(() => toast.classList.remove('qa-toast-visible'), 1500);
+      };
+      toast.appendChild(btn);
+    }
+
     toast.classList.add('qa-toast-visible');
-    setTimeout(() => toast.classList.remove('qa-toast-visible'), 2500);
+    setTimeout(() => {
+      if (toast) toast.classList.remove('qa-toast-visible');
+    }, btnText ? 6000 : 3000);
   }
 
   // -------------------------------------------------------------
