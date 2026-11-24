@@ -52,6 +52,9 @@
     currentTab: 'bugs', // 'bugs' | 'playbook'
     playbookFilter: 'current', // 'current' | 'all' | 'pdp' | 'plp' | 'cart' | 'home'
     isDrawerOpen: false,
+    isGhostMode: false,
+    drawerPos: null, // { left: number, top: number }
+    badgePos: null, // { left: number, top: number }
     bugs: [],
     isOOS: false,
     oosReason: '',
@@ -976,6 +979,76 @@
   }
 
   // -------------------------------------------------------------
+  // 🖐️ Smooth Draggable System (Drawer & Floating Badge)
+  // -------------------------------------------------------------
+  function makeDraggable(el, handle, onDragEnd, isClickable = false, onClickCallback = null) {
+    if (!el || !handle) return;
+
+    handle.addEventListener('mousedown', (e) => {
+      // Don't drag if clicking interactive child elements inside handle
+      if (e.target.closest('button, input, select, a, textarea')) return;
+
+      e.preventDefault();
+      e.stopPropagation();
+
+      const rect = el.getBoundingClientRect();
+      const startX = e.clientX;
+      const startY = e.clientY;
+      const initialLeft = rect.left;
+      const initialTop = rect.top;
+      let hasMoved = false;
+
+      handle.style.cursor = 'grabbing';
+      document.body.style.userSelect = 'none';
+
+      // Set explicit position in px so transition doesn't jump
+      el.style.left = `${initialLeft}px`;
+      el.style.top = `${initialTop}px`;
+      el.style.right = 'auto';
+      el.style.bottom = 'auto';
+
+      function onMouseMove(moveEvent) {
+        const dx = moveEvent.clientX - startX;
+        const dy = moveEvent.clientY - startY;
+
+        if (Math.hypot(dx, dy) > 4) {
+          hasMoved = true;
+        }
+
+        if (hasMoved) {
+          const maxLeft = Math.max(10, window.innerWidth - el.offsetWidth - 10);
+          const maxTop = Math.max(10, window.innerHeight - el.offsetHeight - 10);
+
+          const newLeft = Math.max(10, Math.min(maxLeft, initialLeft + dx));
+          const newTop = Math.max(10, Math.min(maxTop, initialTop + dy));
+
+          el.style.left = `${newLeft}px`;
+          el.style.top = `${newTop}px`;
+        }
+      }
+
+      function onMouseUp(upEvent) {
+        document.removeEventListener('mousemove', onMouseMove);
+        document.removeEventListener('mouseup', onMouseUp);
+        handle.style.cursor = 'grab';
+        document.body.style.userSelect = '';
+
+        if (hasMoved) {
+          const finalRect = el.getBoundingClientRect();
+          if (onDragEnd) {
+            onDragEnd(finalRect.left, finalRect.top);
+          }
+        } else if (isClickable && onClickCallback) {
+          onClickCallback(upEvent);
+        }
+      }
+
+      document.addEventListener('mousemove', onMouseMove);
+      document.addEventListener('mouseup', onMouseUp);
+    });
+  }
+
+  // -------------------------------------------------------------
   // UI & Drawer
   // -------------------------------------------------------------
   let uiRoot = null;
@@ -1009,13 +1082,17 @@
         <span class="qa-count">${badgeText}</span>
       </div>
 
-      <div id="qa-drawer" class="${state.isDrawerOpen ? '' : 'qa-hidden'}">
+      <div id="qa-drawer" class="${state.isDrawerOpen ? '' : 'qa-hidden'} ${state.isGhostMode ? 'qa-ghost-mode' : ''}">
         <div class="qa-drawer-header">
-          <div>
-            <h3>🐞 QA Bug Hunter Pro</h3>
-            <span class="qa-profile-badge">${currentProfile.icon} ${currentProfile.name} Mode</span>
+          <div class="qa-header-left">
+            <span class="qa-drag-handle" title="Click & Drag to move drawer anywhere on screen">⠿ Drag</span>
+            <div>
+              <h3>🐞 QA Bug Hunter Pro</h3>
+              <span class="qa-profile-badge">${currentProfile.icon} ${currentProfile.name} Mode</span>
+            </div>
           </div>
-          <div style="display: flex; gap: 6px; align-items: center;">
+          <div class="qa-header-actions">
+            <button type="button" class="qa-ghost-btn ${state.isGhostMode ? 'qa-ghost-active' : ''}" id="qa-ghost-btn" title="Toggle semi-transparent Ghost Mode to see through to the page">${state.isGhostMode ? '👁️ Opaque' : '👻 Ghost'}</button>
             <button type="button" id="qa-refresh-btn" title="Clear and rescan current page">🔄 Refresh</button>
             <button type="button" id="qa-close-drawer">✕</button>
           </div>
@@ -1145,15 +1222,61 @@
     const drawer = uiRoot.querySelector('#qa-drawer');
     const closeBtn = uiRoot.querySelector('#qa-close-drawer');
     const refreshBtn = uiRoot.querySelector('#qa-refresh-btn');
+    const ghostBtn = uiRoot.querySelector('#qa-ghost-btn');
+    const header = uiRoot.querySelector('.qa-drawer-header');
+
+    // Restore dragged positions if user previously moved them
+    if (state.drawerPos && drawer) {
+      drawer.style.left = `${state.drawerPos.left}px`;
+      drawer.style.top = `${state.drawerPos.top}px`;
+      drawer.style.right = 'auto';
+      drawer.style.bottom = 'auto';
+    }
+
+    if (state.badgePos && badge) {
+      badge.style.left = `${state.badgePos.left}px`;
+      badge.style.top = `${state.badgePos.top}px`;
+      badge.style.right = 'auto';
+      badge.style.bottom = 'auto';
+    }
 
     // Stop all clicks inside the drawer from bubbling to the underlying webpage
     drawer.onclick = (e) => e.stopPropagation();
 
-    badge.onclick = (e) => {
-      e.stopPropagation();
-      state.isDrawerOpen = !state.isDrawerOpen;
-      drawer.classList.toggle('qa-hidden', !state.isDrawerOpen);
-    };
+    // Draggable Badge: Drag to move freely; Click to toggle drawer
+    makeDraggable(
+      badge,
+      badge,
+      (left, top) => {
+        state.badgePos = { left, top };
+      },
+      true,
+      () => {
+        state.isDrawerOpen = !state.isDrawerOpen;
+        drawer.classList.toggle('qa-hidden', !state.isDrawerOpen);
+      }
+    );
+
+    // Draggable Drawer: Drag by header bar
+    makeDraggable(
+      drawer,
+      header,
+      (left, top) => {
+        state.drawerPos = { left, top };
+      }
+    );
+
+    // Ghost Mode Toggle Button
+    if (ghostBtn) {
+      ghostBtn.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        state.isGhostMode = !state.isGhostMode;
+        drawer.classList.toggle('qa-ghost-mode', state.isGhostMode);
+        ghostBtn.innerText = state.isGhostMode ? '👁️ Opaque' : '👻 Ghost';
+        ghostBtn.classList.toggle('qa-ghost-active', state.isGhostMode);
+      };
+    }
 
     closeBtn.onclick = (e) => {
       e.stopPropagation();
