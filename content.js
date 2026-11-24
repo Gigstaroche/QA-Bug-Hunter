@@ -53,6 +53,7 @@
     playbookFilter: 'current', // 'current' | 'all' | 'pdp' | 'plp' | 'cart' | 'home'
     isDrawerOpen: false,
     isGhostMode: false,
+    isCollapsed: false,
     drawerPos: null, // { left: number, top: number }
     badgePos: null, // { left: number, top: number }
     bugs: [],
@@ -1082,7 +1083,7 @@
         <span class="qa-count">${badgeText}</span>
       </div>
 
-      <div id="qa-drawer" class="${state.isDrawerOpen ? '' : 'qa-hidden'} ${state.isGhostMode ? 'qa-ghost-mode' : ''}">
+      <div id="qa-drawer" class="${state.isDrawerOpen ? '' : 'qa-hidden'} ${state.isGhostMode ? 'qa-ghost-mode' : ''} ${state.isCollapsed ? 'qa-collapsed' : ''}">
         <div class="qa-drawer-header">
           <div class="qa-header-left">
             <span class="qa-drag-handle" title="Click & Drag to move drawer anywhere on screen">⠿ Drag</span>
@@ -1092,8 +1093,9 @@
             </div>
           </div>
           <div class="qa-header-actions">
-            <button type="button" class="qa-ghost-btn ${state.isGhostMode ? 'qa-ghost-active' : ''}" id="qa-ghost-btn" title="Toggle semi-transparent Ghost Mode to see through to the page">${state.isGhostMode ? '👁️ Opaque' : '👻 Ghost'}</button>
-            <button type="button" id="qa-refresh-btn" title="Clear and rescan current page">🔄 Refresh</button>
+            <button type="button" class="qa-ghost-btn ${state.isGhostMode ? 'qa-ghost-active' : ''}" id="qa-ghost-btn" title="Toggle click-through transparent Ghost Mode">${state.isGhostMode ? '👁️ Opaque' : '👻 Ghost'}</button>
+            <button type="button" class="qa-header-icon-btn" id="qa-collapse-btn" title="${state.isCollapsed ? 'Expand drawer' : 'Minimize drawer to titlebar'}">${state.isCollapsed ? '🗖' : '🗕'}</button>
+            <button type="button" id="qa-refresh-btn" title="Clear and rescan current page">🔄</button>
             <button type="button" id="qa-close-drawer">✕</button>
           </div>
         </div>
@@ -1275,6 +1277,19 @@
         drawer.classList.toggle('qa-ghost-mode', state.isGhostMode);
         ghostBtn.innerText = state.isGhostMode ? '👁️ Opaque' : '👻 Ghost';
         ghostBtn.classList.toggle('qa-ghost-active', state.isGhostMode);
+      };
+    }
+
+    // Collapse Toggle Button
+    const collapseBtn = uiRoot.querySelector('#qa-collapse-btn');
+    if (collapseBtn) {
+      collapseBtn.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        state.isCollapsed = !state.isCollapsed;
+        drawer.classList.toggle('qa-collapsed', state.isCollapsed);
+        collapseBtn.innerText = state.isCollapsed ? '🗖' : '🗕';
+        collapseBtn.title = state.isCollapsed ? 'Expand drawer' : 'Minimize drawer to titlebar';
       };
     }
 

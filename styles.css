@@ -68,11 +68,30 @@
 }
 
 #qa-drawer.qa-ghost-mode {
-  opacity: 0.22;
+  opacity: 0.28 !important;
+  pointer-events: none !important;
+}
+
+#qa-drawer.qa-ghost-mode .qa-drawer-header {
+  pointer-events: auto !important;
+  opacity: 0.9 !important;
 }
 
 #qa-drawer.qa-ghost-mode:hover {
-  opacity: 0.98;
+  opacity: 0.55 !important;
+}
+
+#qa-drawer.qa-collapsed {
+  max-height: 48px !important;
+  border-radius: 12px !important;
+  overflow: hidden !important;
+}
+
+#qa-drawer.qa-collapsed .qa-platform-switch,
+#qa-drawer.qa-collapsed .qa-tabs-nav,
+#qa-drawer.qa-collapsed .qa-oos-alert-banner,
+#qa-drawer.qa-collapsed .qa-drawer-body {
+  display: none !important;
 }
 
 .qa-drawer-header {
@@ -153,6 +172,23 @@
 .qa-ghost-btn.qa-ghost-active {
   background: #0284c7;
   color: #ffffff;
+}
+
+.qa-header-icon-btn {
+  background: #334155;
+  color: #ffffff;
+  border: none;
+  padding: 5px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background 0.15s;
+  line-height: 1;
+}
+
+.qa-header-icon-btn:hover {
+  background: #475569;
 }
 
 #qa-refresh-btn {
