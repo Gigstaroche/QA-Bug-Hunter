@@ -50,6 +50,7 @@
   const state = {
     platform: 'utest', // 'utest' | 'digivante'
     currentTab: 'bugs', // 'bugs' | 'playbook'
+    playbookFilter: 'current', // 'current' | 'all' | 'pdp' | 'plp' | 'cart' | 'home'
     isDrawerOpen: false,
     bugs: [],
     isOOS: false,
@@ -791,42 +792,54 @@
   const PLAYBOOKS = {
     'Product Details Page': [
       {
+        id: 'pdp-size-fit-matrix',
+        title: 'Size / Fit Matrix Desync (Waist vs Leg Length vs Out of Stock)',
+        difficulty: 'High-Yield (Logic)',
+        steps: '1. On PDP (e.g. trousers or suit with 2-axis size: Waist & Leg Length, or shoes/dress).\n2. Select an Out of Stock size combination (observe "Add to Bag" disables or displays "Out of Stock").\n3. Switch to an In-Stock Waist size.\n4. Check if "Add to Bag" remains permanently disabled or displays wrong stock/price state.'
+      },
+      {
         id: 'pdp-decimal-qty',
-        title: 'Decimal & Zero Quantity Exploit',
+        title: 'Decimal & Zero Quantity Exploit (0.5, 0, Negative)',
         difficulty: 'High-Yield (Functional)',
-        steps: '1. Click into Quantity box.\n2. Type 0.5 or 0 and click Add to Basket.\n3. Verify if cart allows buying fractional items or sets total to £0.00.'
+        steps: '1. Click into Quantity box or use the ⚡ PROBE buttons.\n2. Enter 0.5 or -1 and click "Add to Bag".\n3. Verify if cart allows buying fractional items or alters subtotal unexpectedly.'
       },
       {
         id: 'pdp-variant-desync',
         title: 'Variant Swatch State Desynchronization',
         difficulty: 'Common (Logic)',
-        steps: '1. Switch between 2 different fabric/color swatches rapidly.\n2. Observe if price, SKU code, or lead delivery time get stuck on the previous variant.'
+        steps: '1. Switch rapidly between 2-3 different colour/pattern swatches.\n2. Observe if gallery images, SKU code, or delivery availability get stuck on the previous variant.'
       },
       {
         id: 'pdp-landscape-scroll',
-        title: 'Specifications Modal Landscape Lock',
+        title: 'Size Guide / Specifications Modal Scroll Lock',
         difficulty: 'Cosmetic / Functional',
-        steps: '1. Open Full Specifications or Size Guide modal.\n2. Rotate device or resize browser window to landscape (<700px height).\n3. Check if modal cannot be scrolled down to view all dimensions.'
+        steps: '1. Open Size Guide or Full Specifications modal.\n2. Resize browser window height to <700px (or rotate mobile device to landscape).\n3. Check if modal lacks vertical scrolling, trapping user or cutting off dimensions.'
       },
       {
         id: 'pdp-dimension-mismatch',
         title: 'Title vs Specifications Unit Contradiction',
         difficulty: 'Content',
-        steps: '1. Read dimensions in product title (e.g. 1.5M, 206cm).\n2. Open Size & Specification tab.\n3. Check for mismatches (e.g. 206m instead of 206cm, or 120cm vs 1.5m).'
+        steps: '1. Read dimensions, fabric, or sizing in product title.\n2. Open "Details & Care" / Specifications section.\n3. Verify if conflicting specs (e.g. 100% Wool vs Polyester blend) are displayed.'
       }
     ],
     'Cart & Checkout': [
       {
+        id: 'cart-click-collect-spinner',
+        title: 'Click & Collect Remote Postcode Spinner Freeze',
+        difficulty: 'High-Yield (Functional)',
+        steps: '1. In Basket / Checkout, select "Click & Collect".\n2. Enter an offshore or remote UK postcode (e.g. BT1 1AA for Belfast, ZE1 0AA for Shetland, or IM1 1AA for Isle of Man).\n3. Observe: Does the store finder freeze with an infinite loading spinner instead of listing stores or displaying a clear notice?'
+      },
+      {
         id: 'cart-crosstalk',
         title: 'Cross-Item Row Index Mutation (Crosstalk)',
         difficulty: 'Critical (Logic)',
-        steps: '1. Add 2 different items to the cart.\n2. Increase the quantity of Item 1.\n3. Observe: Does Item 2 quantity or price unexpectedly change or decrease?'
+        steps: '1. Add 2 different items to the shopping bag.\n2. Increase the quantity or remove Item 1.\n3. Observe: Does Item 2 quantity or price unexpectedly change or decrease?'
       },
       {
         id: 'cart-rapid-click',
         title: 'Rapid Plus Button Race Condition',
         difficulty: 'High (Functional)',
-        steps: '1. In shopping cart, rapidly click the + button 10 times.\n2. Observe if quantity counter decreases, freezes, or desyncs from backend subtotal.'
+        steps: '1. In shopping bag / basket, rapidly click the + button 10 times (or use ⚡ STEPPER probe).\n2. Observe if quantity counter freezes, desyncs from subtotal, or throws network errors.'
       },
       {
         id: 'cart-back-button',
@@ -843,10 +856,16 @@
     ],
     'Collection Page': [
       {
+        id: 'plp-clear-all-stuck',
+        title: 'Filter "Clear All" Stuck Product Grid',
+        difficulty: 'High-Yield (Functional)',
+        steps: '1. On any category/listing page, apply 3 different filters (e.g. Size, Colour, Fit).\n2. Click the "Clear All" / "Reset All Filters" button.\n3. Observe: Does the filter pill UI clear, but the product grid fails to re-query and remains filtered?'
+      },
+      {
         id: 'plp-sort-numeric',
         title: 'Price High-to-Low Alphabetical Sort Glitch',
         difficulty: 'High-Yield (Functional)',
-        steps: '1. In collection page, select Sort: Price High to Low.\n2. Inspect first 4 products.\n3. Check if a lower-priced sale item is positioned above a full-price item.'
+        steps: '1. Select Sort by: Price (High to Low).\n2. Inspect the first 8 items in the grid.\n3. Check if items are sorted alphabetically by string (£9.00 above £100.00) or if sale markdown prices break order.'
       },
       {
         id: 'plp-filter-collision',
@@ -858,7 +877,33 @@
         id: 'plp-double-click',
         title: 'Double-Clicking Filter Button Reloads Page',
         difficulty: 'Low (Functional)',
-        steps: '1. Locate Filters toggle button on collection page.\n2. Double-click it rapidly.\n3. Check if page reloads instead of opening the drawer.'
+        steps: '1. Locate Filters toggle or facet accordion.\n2. Double-click it rapidly.\n3. Check if page reloads or query parameters corrupt in address bar.'
+      }
+    ],
+    'Homepage': [
+      {
+        id: 'home-megamenu-sticky',
+        title: 'Header Mega-Menu Sticky Overlay Trap',
+        difficulty: 'Functional',
+        steps: '1. Rapidly move mouse back and forth across top category tabs (Women, Men, Lingerie, Home).\n2. Quickly move cursor down onto the main page.\n3. Check if mega-menu dropdown or dark backdrop remains stuck open, blocking page interaction.'
+      },
+      {
+        id: 'home-search-special-chars',
+        title: 'Search Bar Auto-suggest Crash on Special Characters',
+        difficulty: 'Functional / Crash',
+        steps: '1. Click into main search bar.\n2. Enter special characters: & " \' % <script>\n3. Check if auto-suggest crashes, disappears completely, or shows unformatted raw JSON.'
+      },
+      {
+        id: 'gen-utf8-leak',
+        title: 'Double UTF-8 Encoding & HTML Entity Audit',
+        difficulty: 'Content',
+        steps: '1. Read feature banners, promotional ribbons, and footer links.\n2. Look for dÃ©cor, youâ€™ll, _x000D_, or raw &nbsp; entities.'
+      },
+      {
+        id: 'gen-dead-anchors',
+        title: 'Unlinked Menu Items with href="#" Placeholders',
+        difficulty: 'Functional',
+        steps: '1. Click all ribbon links in navigation or promotional strips.\n2. Check if clicking appends "#" to URL without navigating.'
       }
     ],
     'Default': [
@@ -878,7 +923,25 @@
   };
 
   function getActivePlaybook() {
-    return PLAYBOOKS[PAGE_AREA] || PLAYBOOKS['Default'];
+    const filter = state.playbookFilter || 'current';
+    if (filter === 'all') {
+      const all = [];
+      const sections = ['Product Details Page', 'Collection Page', 'Cart & Checkout', 'Homepage'];
+      for (const area of sections) {
+        if (PLAYBOOKS[area]) {
+          PLAYBOOKS[area].forEach((item) => all.push({ ...item, pageArea: area }));
+        }
+      }
+      return all;
+    }
+    if (filter === 'pdp') return PLAYBOOKS['Product Details Page'].map((i) => ({ ...i, pageArea: 'Product Details Page' }));
+    if (filter === 'plp') return PLAYBOOKS['Collection Page'].map((i) => ({ ...i, pageArea: 'Collection Page' }));
+    if (filter === 'cart') return PLAYBOOKS['Cart & Checkout'].map((i) => ({ ...i, pageArea: 'Cart & Checkout' }));
+    if (filter === 'home') return (PLAYBOOKS['Homepage'] || PLAYBOOKS['Default']).map((i) => ({ ...i, pageArea: 'Homepage' }));
+
+    // 'current'
+    const currentList = PLAYBOOKS[PAGE_AREA] || PLAYBOOKS['Homepage'] || PLAYBOOKS['Default'];
+    return currentList.map((i) => ({ ...i, pageArea: PAGE_AREA }));
   }
 
   // -------------------------------------------------------------
@@ -988,15 +1051,27 @@
               ? `
               <div class="qa-playbook-section">
                 <div class="qa-playbook-header">
-                  <strong>🎯 High-Yield Exploits for: <em>${PAGE_AREA}</em></strong>
-                  <p>Derived from real approved bugs. Try these interactive edge cases right now:</p>
+                  <strong>🎯 High-Yield Exploits: <em>${state.playbookFilter === 'all' ? 'All Areas (18 Recipes)' : state.playbookFilter === 'pdp' ? 'Product Page (PDP)' : state.playbookFilter === 'plp' ? 'Collection Page (PLP)' : state.playbookFilter === 'cart' ? 'Cart & Checkout' : state.playbookFilter === 'home' ? 'Homepage' : PAGE_AREA}</em></strong>
+                  <p>Derived from real uTest & Digivante approved bugs. Try these interactive edge cases right now:</p>
                 </div>
+
+                <!-- Playbook Category Filter Pills -->
+                <div class="qa-playbook-filter-bar">
+                  <button type="button" class="qa-pb-filter-pill ${state.playbookFilter === 'current' ? 'qa-pb-active' : ''}" data-filter="current">📌 Current (${PAGE_AREA})</button>
+                  <button type="button" class="qa-pb-filter-pill ${state.playbookFilter === 'all' ? 'qa-pb-active' : ''}" data-filter="all">🌐 All Recipes (18)</button>
+                  <button type="button" class="qa-pb-filter-pill ${state.playbookFilter === 'pdp' ? 'qa-pb-active' : ''}" data-filter="pdp">👗 Product (PDP)</button>
+                  <button type="button" class="qa-pb-filter-pill ${state.playbookFilter === 'plp' ? 'qa-pb-active' : ''}" data-filter="plp">🗂️ Category (PLP)</button>
+                  <button type="button" class="qa-pb-filter-pill ${state.playbookFilter === 'cart' ? 'qa-pb-active' : ''}" data-filter="cart">🛒 Cart / Checkout</button>
+                  <button type="button" class="qa-pb-filter-pill ${state.playbookFilter === 'home' ? 'qa-pb-active' : ''}" data-filter="home">🏠 Homepage</button>
+                </div>
+
                 ${playbookRecipes
                   .map(
                     (recipe, idx) => `
                   <div class="qa-playbook-card">
                     <div class="qa-playbook-top">
                       <span class="qa-playbook-idx">#${idx + 1}</span>
+                      ${state.playbookFilter === 'all' ? `<span class="qa-playbook-area-tag">${escapeHtml(recipe.pageArea)}</span>` : ''}
                       <strong class="qa-playbook-title">${recipe.title}</strong>
                       <span class="qa-playbook-diff">${recipe.difficulty}</span>
                     </div>
@@ -1118,6 +1193,17 @@
         e.preventDefault();
         e.stopPropagation();
         state.currentTab = tab.dataset.tab;
+        state.isDrawerOpen = true;
+        renderUI();
+      };
+    });
+
+    // Playbook Category Filter Switcher
+    uiRoot.querySelectorAll('.qa-pb-filter-pill').forEach((pill) => {
+      pill.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        state.playbookFilter = pill.dataset.filter;
         state.isDrawerOpen = true;
         renderUI();
       };

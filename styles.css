@@ -361,6 +361,47 @@
   color: #64748b;
 }
 
+.qa-playbook-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.qa-pb-filter-pill {
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  color: #475569;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.qa-pb-filter-pill:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.qa-pb-filter-pill.qa-pb-active {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+}
+
+.qa-playbook-area-tag {
+  font-size: 9px;
+  font-weight: 700;
+  background: #f1f5f9;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+  padding: 1px 5px;
+  border-radius: 4px;
+  margin-right: 4px;
+}
+
 .qa-playbook-card {
   background: #f8fafc;
   border: 1px solid #cbd5e1;
