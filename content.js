@@ -599,11 +599,13 @@
       const bar = document.createElement('div');
       bar.className = 'qa-probe-toolbar';
       bar.innerHTML = `
+        <span class="qa-probe-drag-handle" title="Drag to move probe toolbar">⠿</span>
         <span class="qa-probe-title">⚡ PROBES:</span>
         <button type="button" class="qa-probe-btn" data-type="decimal" title="Test Decimal 0.5">0.5</button>
         <button type="button" class="qa-probe-btn" data-type="negative" title="Test Negative -1">-1</button>
         <button type="button" class="qa-probe-btn" data-type="stock" title="Test Stock Limit 9999">9999</button>
         <button type="button" class="qa-probe-btn" data-type="rapid" title="Rapid 10x Clicks (Race Test)">10x ⚡</button>
+        <button type="button" class="qa-probe-close" title="Dismiss probe">✕</button>
       `;
 
       if (input.parentElement) {
@@ -618,6 +620,16 @@
           executeQuantityProbe(input, probeType);
         };
       });
+
+      const closeBtn = bar.querySelector('.qa-probe-close');
+      if (closeBtn) {
+        closeBtn.onclick = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          bar.remove();
+        };
+      }
+      makeDraggable(bar, bar.querySelector('.qa-probe-drag-handle') || bar);
     });
 
     // B. Quantity Select Dropdowns (Marks & Spencer, ASOS, Shopify, etc.)
@@ -631,9 +643,11 @@
       const bar = document.createElement('div');
       bar.className = 'qa-probe-toolbar';
       bar.innerHTML = `
+        <span class="qa-probe-drag-handle" title="Drag to move probe toolbar">⠿</span>
         <span class="qa-probe-title">⚡ QTY SELECT:</span>
         <button type="button" class="qa-probe-btn" data-type="max-select" title="Select maximum available quantity">Max Qty</button>
         <button type="button" class="qa-probe-btn" data-type="audit-select" title="Verify options are valid positive integers">Audit</button>
+        <button type="button" class="qa-probe-close" title="Dismiss probe">✕</button>
       `;
 
       if (select.parentElement) {
@@ -647,6 +661,16 @@
           executeSelectProbe(select, btn.dataset.type);
         };
       });
+
+      const closeBtn = bar.querySelector('.qa-probe-close');
+      if (closeBtn) {
+        closeBtn.onclick = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          bar.remove();
+        };
+      }
+      makeDraggable(bar, bar.querySelector('.qa-probe-drag-handle') || bar);
     });
 
     // C. Custom Button Steppers (e.g. M&S / modern React steppers)
@@ -661,8 +685,10 @@
       const bar = document.createElement('div');
       bar.className = 'qa-probe-toolbar';
       bar.innerHTML = `
+        <span class="qa-probe-drag-handle" title="Drag to move probe toolbar">⠿</span>
         <span class="qa-probe-title">⚡ STEPPER:</span>
         <button type="button" class="qa-probe-btn" data-type="rapid-stepper" title="Test 10x Rapid Clicks on Stepper">10x ⚡</button>
+        <button type="button" class="qa-probe-close" title="Dismiss probe">✕</button>
       `;
 
       if (stepper.parentElement) {
@@ -688,7 +714,49 @@
           }
         };
       }
+
+      const closeBtn = bar.querySelector('.qa-probe-close');
+      if (closeBtn) {
+        closeBtn.onclick = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          bar.remove();
+        };
+      }
+      makeDraggable(bar, bar.querySelector('.qa-probe-drag-handle') || bar);
     });
+
+    // D. Header Bag Counter Probe
+    const isCartPage = window.location.pathname.toLowerCase().includes('bag') || window.location.pathname.toLowerCase().includes('cart') || window.location.pathname.toLowerCase().includes('basket');
+    const headerBag = document.querySelector('header a[href*="bag" i], header a[href*="cart" i], [aria-label*="bag" i], [aria-label*="cart" i], [class*="bag-icon" i], [class*="cart-icon" i]');
+    if (headerBag && isCartPage && !headerBag.dataset.qaProbeInjected) {
+      headerBag.dataset.qaProbeInjected = 'true';
+      const bar = document.createElement('div');
+      bar.className = 'qa-probe-toolbar';
+      bar.innerHTML = `
+        <span class="qa-probe-drag-handle" title="Drag probe anywhere">⠿</span>
+        <span class="qa-probe-title">⚡ BAG PROBE:</span>
+        <button type="button" class="qa-probe-btn" data-type="audit-bag" title="Audit header bag count against empty bag">Audit Counter</button>
+        <button type="button" class="qa-probe-close" title="Dismiss probe">✕</button>
+      `;
+      if (headerBag.parentElement) {
+        headerBag.parentElement.appendChild(bar);
+      }
+      bar.querySelector('.qa-probe-btn').onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        executeBagCounterProbe();
+      };
+      const closeBtn = bar.querySelector('.qa-probe-close');
+      if (closeBtn) {
+        closeBtn.onclick = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          bar.remove();
+        };
+      }
+      makeDraggable(bar, bar.querySelector('.qa-probe-drag-handle') || bar);
+    }
   }
 
   function executeQuantityProbe(input, probeType) {
@@ -827,6 +895,77 @@
       } else {
         showProbeToast(`✅ Dropdown safe: integers only (1 to ${vals[vals.length - 1]}). Decimals prevented by design.`);
       }
+    }
+  }
+
+  function executeBagCounterProbe() {
+    const headerEl = document.querySelector('header, nav, [class*="header" i], [id*="header" i], [role="banner"]') || document.body;
+    const bagButtons = headerEl.querySelectorAll(
+      'a[href*="bag" i], a[href*="cart" i], a[href*="basket" i], button[aria-label*="bag" i], button[aria-label*="cart" i], button[aria-label*="basket" i], [class*="bag" i], [class*="cart" i], [class*="basket" i]'
+    );
+
+    let count = 0;
+    let targetEl = null;
+
+    for (const bagBtn of bagButtons) {
+      if (bagBtn.closest('#qa-bug-hunter-root')) continue;
+      const aria = bagBtn.getAttribute('aria-label') || '';
+      const ariaMatch = aria.match(/(?:bag|cart|basket|items?)[^\d]*(\d+)/i);
+      if (ariaMatch) {
+        count = parseInt(ariaMatch[1], 10);
+        targetEl = bagBtn;
+      }
+      const badge = bagBtn.querySelector('[class*="count" i], [class*="badge" i], [class*="qty" i], [class*="quantity" i], [data-testid*="count" i], span, div');
+      if (badge && !badge.closest('#qa-bug-hunter-root')) {
+        const textVal = parseInt((badge.innerText || '').trim(), 10);
+        if (!isNaN(textVal)) {
+          count = textVal;
+          targetEl = badge;
+        }
+      }
+      if (targetEl) break;
+    }
+
+    const bodyText = document.body.innerText;
+    const isEmptyBagText = /(?:your\s+)?(?:shopping\s+)?(?:bag|basket|cart)\s+is\s+empty|no\s+items\s+in\s+your\s+(?:bag|basket|cart)|you\s+have\s+no\s+items\s+in\s+your\s+(?:bag|basket|cart)/i.test(bodyText);
+    const activeItems = document.querySelectorAll(
+      '[data-testid*="cart-item" i], [class*="cart-item" i], [class*="bag-item" i], [data-component*="lineitem" i], [data-component*="cart-item" i]'
+    );
+
+    if (isEmptyBagText && activeItems.length === 0 && count > 0) {
+      if (targetEl) {
+        targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        targetEl.classList.add('qa-bug-highlight', 'qa-flash-highlight');
+      }
+      addBug({
+        type: 'Functional',
+        area: 'Shopping Bag',
+        title: `Bag counter badge in header displays count ${count} when shopping bag is empty`,
+        steps: [
+          `Open Google Chrome on Windows 11 and navigate to: ${BASE_URL}/`,
+          `Add items to the shopping bag`,
+          `Click the Shopping Bag icon in the header to view the bag: ${CURRENT_URL}`,
+          `Remove all items from the shopping bag`,
+          `Observe the shopping bag page and the header bag icon counter`
+        ],
+        expected: 'When all items are removed from the bag, the header bag icon counter should update to 0 or disappear.',
+        actual: `The shopping bag displays an empty bag message, but the header bag icon counter badge continues to display ${count}.`,
+        element: targetEl,
+        severity: 'Medium'
+      });
+      showProbeToast(`🎉 DESYNC CONFIRMED! Header shows (${count}) but Bag is Empty. Logged to Bug List!`);
+    } else if (count > 0 && activeItems.length > 0) {
+      showProbeToast(
+        `⚡ Header currently shows (${count}). Click "Remove" on your item to see if counter fails to update to 0!`,
+        'Log as Bug if Desynced',
+        () => {
+          executeBagCounterProbe();
+        }
+      );
+    } else if (count === 0 && isEmptyBagText) {
+      showProbeToast('✅ Bag is empty and header counter correctly displays 0. No desync detected.');
+    } else {
+      showProbeToast(`⚡ Header Bag Counter: ${count}. Add items and remove to test desync.`);
     }
   }
 
@@ -1169,6 +1308,7 @@
             </div>
           </div>
           <div class="qa-header-actions">
+            <button type="button" class="qa-ghost-btn ${state.settings.probesEnabled ? 'qa-ghost-active' : ''}" id="qa-toggle-probes-btn" title="Toggle 1-Click in-page probe toolbars ON / OFF">⚡ Probes: ${state.settings.probesEnabled ? 'ON' : 'OFF'}</button>
             <button type="button" class="qa-ghost-btn ${state.isGhostMode ? 'qa-ghost-active' : ''}" id="qa-ghost-btn" title="Toggle click-through transparent Ghost Mode">${state.isGhostMode ? '👁️ Opaque' : '👻 Ghost'}</button>
             <button type="button" class="qa-header-icon-btn" id="qa-collapse-btn" title="${state.isCollapsed ? 'Expand drawer' : 'Minimize drawer to titlebar'}">${state.isCollapsed ? '🗖' : '🗕'}</button>
             <button type="button" id="qa-refresh-btn" title="Clear and rescan current page">🔄</button>
@@ -1231,7 +1371,10 @@
                       <span class="qa-playbook-diff">${recipe.difficulty}</span>
                     </div>
                     <pre class="qa-playbook-steps">${recipe.steps}</pre>
-                    <button type="button" class="qa-btn-copy-recipe" data-recipe="${encodeURIComponent(recipe.steps)}">📋 Copy Test Recipe</button>
+                    <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+                      <button type="button" class="qa-btn-copy-recipe" data-recipe="${encodeURIComponent(recipe.steps)}">📋 Copy Test Recipe</button>
+                      ${recipe.id === 'cart-empty-counter-desync' ? '<button type="button" class="qa-btn-run-probe" data-probe="bag-desync">⚡ Run Live Bag Probe</button>' : ''}
+                    </div>
                   </div>
                 `
                   )
@@ -1368,6 +1511,36 @@
         collapseBtn.title = state.isCollapsed ? 'Expand drawer' : 'Minimize drawer to titlebar';
       };
     }
+
+    // Toggle In-Page Probes Button
+    const toggleProbesBtn = uiRoot.querySelector('#qa-toggle-probes-btn');
+    if (toggleProbesBtn) {
+      toggleProbesBtn.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        state.settings.probesEnabled = !state.settings.probesEnabled;
+        if (!state.settings.probesEnabled) {
+          document.querySelectorAll('.qa-probe-toolbar').forEach((t) => t.remove());
+          document.querySelectorAll('[data-qa-probe-injected]').forEach((el) => el.removeAttribute('data-qa-probe-injected'));
+          showProbeToast('⚡ In-page probes hidden.');
+        } else {
+          injectActiveProbes();
+          showProbeToast('⚡ In-page probes enabled.');
+        }
+        renderUI();
+      };
+    }
+
+    // Playbook Live Probe Run
+    uiRoot.querySelectorAll('.qa-btn-run-probe').forEach((btn) => {
+      btn.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (btn.dataset.probe === 'bag-desync') {
+          executeBagCounterProbe();
+        }
+      };
+    });
 
     closeBtn.onclick = (e) => {
       e.stopPropagation();
