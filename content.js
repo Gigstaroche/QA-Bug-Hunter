@@ -455,6 +455,76 @@
   }
 
   // -------------------------------------------------------------
+  // 5b. Empty Bag Header Counter Desync Auditor
+  // -------------------------------------------------------------
+  function checkCartCounterDesync() {
+    const path = window.location.pathname.toLowerCase();
+    const isCartPage = path.includes('cart') || path.includes('bag') || path.includes('basket');
+    if (!isCartPage) return;
+
+    // Check if bag is empty in UI
+    const bodyText = document.body.innerText;
+    const emptyMatch = bodyText.match(/(?:your\s+)?(?:shopping\s+)?(?:bag|basket|cart)\s+is\s+empty|no\s+items\s+in\s+your\s+(?:bag|basket|cart)|you\s+have\s+no\s+items\s+in\s+your\s+(?:bag|basket|cart)/i);
+    if (!emptyMatch) return;
+
+    // Verify there are no active item cards in cart body
+    const activeItems = document.querySelectorAll(
+      '[data-testid*="cart-item" i], [class*="cart-item" i], [class*="bag-item" i], [data-component*="lineitem" i], [data-component*="cart-item" i]'
+    );
+    if (activeItems.length > 0) return;
+
+    // Search header for bag/basket/cart icons with non-zero counters
+    const headerEl = document.querySelector('header, nav, [class*="header" i], [id*="header" i], [role="banner"]') || document.body;
+    const bagButtons = headerEl.querySelectorAll(
+      'a[href*="bag" i], a[href*="cart" i], a[href*="basket" i], button[aria-label*="bag" i], button[aria-label*="cart" i], button[aria-label*="basket" i], [class*="bag" i], [class*="cart" i], [class*="basket" i]'
+    );
+
+    for (const bagBtn of bagButtons) {
+      if (bagBtn.closest('#qa-bug-hunter-root')) continue;
+
+      // Check aria-label e.g. "Shopping Bag (1)", "Bag 1 items"
+      const aria = bagBtn.getAttribute('aria-label') || '';
+      const ariaMatch = aria.match(/(?:bag|cart|basket|items?)[^\d]*(\d+)/i);
+      let count = 0;
+      let targetEl = bagBtn;
+
+      if (ariaMatch) {
+        count = parseInt(ariaMatch[1], 10);
+      }
+
+      // Check badge/count elements inside
+      const badge = bagBtn.querySelector('[class*="count" i], [class*="badge" i], [class*="qty" i], [class*="quantity" i], [data-testid*="count" i], span, div');
+      if (badge && !badge.closest('#qa-bug-hunter-root')) {
+        const textVal = parseInt((badge.innerText || '').trim(), 10);
+        if (!isNaN(textVal) && textVal > 0) {
+          count = textVal;
+          targetEl = badge;
+        }
+      }
+
+      if (count > 0) {
+        addBug({
+          type: 'Functional',
+          area: 'Shopping Bag',
+          title: `Bag counter badge in header displays count ${count} when shopping bag is empty`,
+          steps: [
+            `Open Google Chrome on Windows 11 and navigate to: ${BASE_URL}/`,
+            `Add items to the shopping bag`,
+            `Click the Shopping Bag icon in the header to view the bag: ${CURRENT_URL}`,
+            `Remove all items from the shopping bag`,
+            `Observe the shopping bag page and the header bag icon counter`
+          ],
+          expected: 'When all items are removed from the bag, the header bag icon counter should update to 0 or disappear.',
+          actual: `The shopping bag displays an empty bag message, but the header bag icon counter badge continues to display ${count}.`,
+          element: targetEl,
+          severity: 'Medium'
+        });
+        break;
+      }
+    }
+  }
+
+  // -------------------------------------------------------------
   // 6. Dead Links Checker
   // -------------------------------------------------------------
   function checkDeadLinks() {
@@ -828,6 +898,12 @@
     ],
     'Cart & Checkout': [
       {
+        id: 'cart-empty-counter-desync',
+        title: 'Empty Bag Header Counter Desynchronization',
+        difficulty: 'High-Yield (Logic / State)',
+        steps: '1. Add any product to the shopping bag.\n2. Observe header bag badge displays count 1.\n3. Navigate to the bag page and click Remove to delete the item.\n4. Check if header bag icon continues to display count badge (1) despite the bag being empty.'
+      },
+      {
         id: 'cart-click-collect-spinner',
         title: 'Click & Collect Remote Postcode Spinner Freeze',
         difficulty: 'High-Yield (Functional)',
@@ -1130,14 +1206,14 @@
               ? `
               <div class="qa-playbook-section">
                 <div class="qa-playbook-header">
-                  <strong>🎯 High-Yield Exploits: <em>${state.playbookFilter === 'all' ? 'All Areas (18 Recipes)' : state.playbookFilter === 'pdp' ? 'Product Page (PDP)' : state.playbookFilter === 'plp' ? 'Collection Page (PLP)' : state.playbookFilter === 'cart' ? 'Cart & Checkout' : state.playbookFilter === 'home' ? 'Homepage' : PAGE_AREA}</em></strong>
+                  <strong>🎯 High-Yield Exploits: <em>${state.playbookFilter === 'all' ? 'All Areas (19 Recipes)' : state.playbookFilter === 'pdp' ? 'Product Page (PDP)' : state.playbookFilter === 'plp' ? 'Collection Page (PLP)' : state.playbookFilter === 'cart' ? 'Cart & Checkout' : state.playbookFilter === 'home' ? 'Homepage' : PAGE_AREA}</em></strong>
                   <p>Derived from real uTest & Digivante approved bugs. Try these interactive edge cases right now:</p>
                 </div>
 
                 <!-- Playbook Category Filter Pills -->
                 <div class="qa-playbook-filter-bar">
                   <button type="button" class="qa-pb-filter-pill ${state.playbookFilter === 'current' ? 'qa-pb-active' : ''}" data-filter="current">📌 Current (${PAGE_AREA})</button>
-                  <button type="button" class="qa-pb-filter-pill ${state.playbookFilter === 'all' ? 'qa-pb-active' : ''}" data-filter="all">🌐 All Recipes (18)</button>
+                  <button type="button" class="qa-pb-filter-pill ${state.playbookFilter === 'all' ? 'qa-pb-active' : ''}" data-filter="all">🌐 All Recipes (19)</button>
                   <button type="button" class="qa-pb-filter-pill ${state.playbookFilter === 'pdp' ? 'qa-pb-active' : ''}" data-filter="pdp">👗 Product (PDP)</button>
                   <button type="button" class="qa-pb-filter-pill ${state.playbookFilter === 'plp' ? 'qa-pb-active' : ''}" data-filter="plp">🗂️ Category (PLP)</button>
                   <button type="button" class="qa-pb-filter-pill ${state.playbookFilter === 'cart' ? 'qa-pb-active' : ''}" data-filter="cart">🛒 Cart / Checkout</button>
@@ -1440,6 +1516,7 @@
     checkEncodingAndLeaks();
     checkPriceSorting();
     checkCartMath();
+    checkCartCounterDesync();
     checkDeadLinks();
     injectActiveProbes();
   }
