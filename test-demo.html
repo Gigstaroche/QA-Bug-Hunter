@@ -13,18 +13,64 @@
       background: #f1f5f9;
       color: #334155;
     }
+
     .card {
-      background: #ffffff;
+      background: #fff;
       padding: 24px;
       margin-bottom: 24px;
       border-radius: 12px;
-      box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
     }
-    h2 { margin-top: 0; color: #0f172a; }
-    .price-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #f1f5f9; }
-    .total-row { font-weight: bold; font-size: 18px; border-top: 2px solid #0f172a; margin-top: 8px; }
-    button { background: #2563eb; color: white; border: none; padding: 10px 18px; border-radius: 6px; cursor: pointer; }
-    button:hover { background: #1d4ed8; }
+
+    h2 {
+      margin-top: 0;
+      color: #0f172a;
+    }
+
+    .price-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 0;
+      border-bottom: 1px solid #f1f5f9;
+    }
+
+    .total-row {
+      margin-top: 8px;
+      border-top: 2px solid #0f172a;
+      font-size: 18px;
+      font-weight: bold;
+    }
+
+    button {
+      padding: 10px 18px;
+      border: 0;
+      border-radius: 6px;
+      background: #2563eb;
+      color: #fff;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #1d4ed8;
+    }
+
+    .broken-image {
+      background: #eee;
+    }
+
+    .quantity-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 35px;
+    }
+
+    .quantity-input {
+      width: 70px;
+      padding: 6px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+    }
   </style>
 </head>
 <body>
@@ -54,7 +100,7 @@
   <div class="card">
     <h2>3. Visual & Link Defects</h2>
     <p>Broken Product Image:</p>
-    <img src="https://example.com/this-image-definitely-does-not-exist-404.jpg" alt="Missing Photo" width="120" height="120" style="background:#eee;">
+    <img class="broken-image" src="https://example.com/this-image-definitely-does-not-exist-404.jpg" alt="Missing Photo" width="120" height="120">
     <br><br>
     <a href="#">Click here for Returns Policy (Dead Link)</a>
   </div>
@@ -62,7 +108,7 @@
   <!-- 4. Crash Bug -->
   <div class="card">
     <h2>4. Crash / Silent Runtime Error</h2>
-    <button onclick="nonExistentFunctionCall()">Trigger JavaScript Crash</button>
+    <button class="crash-button">Trigger JavaScript Crash</button>
   </div>
 
   <!-- 5. Placeholder Image -->
@@ -139,10 +185,10 @@
   <div class="card">
     <h2>15. ⚡ Active 1-Click Probes (Engagement Testing)</h2>
     <p>Hover over or click into the quantity box below. Use the floating probe buttons to test <strong>0.5 decimal</strong>, <strong>-1 negative</strong>, or <strong>10x rapid clicks</strong>:</p>
-    <div style="display: flex; align-items: center; gap: 10px; margin-top: 35px;">
+    <div class="quantity-controls">
       <label><strong>Quantity:</strong></label>
-      <input type="number" name="quantity" class="quantity-input" value="1" min="1" max="10" style="padding: 6px 10px; border-radius: 6px; border: 1px solid #cbd5e1; width: 70px;">
-      <button type="button" class="plus-btn" onclick="let q = this.previousElementSibling; q.value = parseInt(q.value || 0) + 1;">+</button>
+      <input type="number" name="quantity" class="quantity-input" value="1" min="1" max="10">
+      <button type="button" class="plus-btn">+</button>
       <button type="button">Add to Basket</button>
     </div>
   </div>
@@ -154,5 +200,15 @@
     <p>Product: <em>Acetylated hyaluronic acid_x000D_</em></p>
     <p>Key Feature: <em>We know youâ€™ll love this elegant finish.</em></p>
   </div>
+  <script>
+    document.querySelector('.crash-button').addEventListener('click', () => {
+      nonExistentFunctionCall();
+    });
+
+    document.querySelector('.plus-btn').addEventListener('click', () => {
+      const quantityInput = document.querySelector('.quantity-input');
+      quantityInput.value = parseInt(quantityInput.value || 0) + 1;
+    });
+  </script>
 </body>
 </html>
