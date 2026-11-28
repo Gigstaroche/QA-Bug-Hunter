@@ -25,12 +25,12 @@
       id: 'utest',
       name: 'uTest',
       icon: '🌐',
-      formatTitle: (device, page, area, title) => `[${area || page || 'Homepage'}] - ${cleanUtestText(title)}`,
+      formatTitle: (device, page, area, title) => `${device} - ${area || page || 'Homepage'} - ${cleanUtestText(title)}`,
       clampSeverity: (sev) => sev,
       guidelines: {
-        titleRule: 'Track 17 Pt 1.2: [Area] - Description (e.g. [Homepage] - Description), strictly NO quotes, <85 chars',
-        stepsRule: 'Track 17 Pt 2.3: URL in Step 1 ONLY. Physical action verbs only (NO observe, check, see, find, notice). Single action per step.',
-        attachmentRule: 'Track 17 Pt 12: Full desktop (URL bar + taskbar with clock) + neat red rectangle'
+        titleRule: 'Track 17 Pt 1.2 & 3.4: OS - Area - Description (NO quotes, NO brackets, <85 chars)',
+        stepsRule: 'Track 17 Pt 2.3: URL in Step 1 ONLY. Single physical action per step. No combined steps.',
+        attachmentRule: 'Track 17 Pt 12: Full desktop (URL bar + taskbar with clock) + neat red rectangle. NO extension UI!'
       }
     },
     digivante: {
