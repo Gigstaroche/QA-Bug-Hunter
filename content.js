@@ -1,4 +1,4 @@
-/**
+﻿/**
  * QA Bug Hunter & Visual Assistant Pro v2.0.0
  * The Autonomous QA Co-Pilot for uTest & Digivante
  * 
@@ -323,7 +323,11 @@
       { regex: /â€œ|â€/gi, label: 'corrupted quotation mark' },
       { regex: /_x000D_/gi, label: 'unprocessed Excel carriage return _x000D_ leaked in text' },
       { regex: /&nbsp\b/gi, label: 'raw HTML entity &nbsp displayed in user text' },
-      { regex: /\[object Object\]/gi, label: 'raw JavaScript object [object Object] leaked in UI' }
+      { regex: /\[object Object\]/gi, label: 'raw JavaScript object [object Object] leaked in UI' },
+      { regex: /\bundefined\b/g, label: 'raw JavaScript keyword undefined leaked in text or category heading' },
+      { regex: /\bnull\b/g, label: 'raw JavaScript keyword null leaked in text' },
+      { regex: /\bNaN\b/g, label: 'raw JavaScript numeric error NaN displayed' },
+      { regex: /InvalidKeyMapError|Google Maps JavaScript API error|Credentials error/i, label: 'Maps API credential authentication failure' }
     ];
 
     const walker = document.createTreeWalker(
@@ -552,6 +556,176 @@
           expected: 'The shopping bag counter icon in the header updates to 0 after all items are removed.',
           actual: `The shopping bag counter icon in the header continues to display ${count} when the bag is empty.`,
           element: targetEl,
+          severity: 'Medium'
+        });
+        break;
+      }
+    }
+  }
+
+  // -------------------------------------------------------------
+  // 5c. Approved Defect: Sale / Discount Badge without Markdown
+  // Catches: 7321550 ("On Sale" label without showing a discounted price) & 7323258
+  // -------------------------------------------------------------
+  function checkSaleDiscountBadge() {
+    const cards = document.querySelectorAll('[class*="product-tile" i], [class*="product-card" i], [class*="product-item" i], article');
+    cards.forEach((card) => {
+      if (card.closest('#qa-bug-hunter-root')) return;
+      const badge = card.querySelector('[class*="badge" i], [class*="tag" i], [class*="flag" i], [class*="label" i], [class*="sale" i], [class*="promo" i]');
+      if (!badge) return;
+      const badgeText = (badge.innerText || '').trim().toLowerCase();
+      if (!badgeText.includes('sale') && !badgeText.includes('offer') && !badgeText.includes('% off')) return;
+
+      const prodName = cleanUtestText(getNearbyName(card) || 'Product card');
+      const strikePrice = card.querySelector('s, strike, del, [class*="was" i], [class*="original" i], [class*="strikethrough" i], [class*="compare" i]');
+      const priceText = card.innerText || '';
+      const prices = priceText.match(/[\$£€¥]\s*\d+(?:\.\d{2})?|\b\d+(?:\.\d{2})?\s*(?:SAR|CN¥|UAH|EUR|GBP|USD)/gi) || [];
+
+      if (!strikePrice && prices.length === 1) {
+        addBug({
+          type: 'Functional',
+          area: PAGE_AREA,
+          title: `Product card for ${prodName} displays sale label without showing discounted price`,
+          steps: [
+            `Navigate to: ${CURRENT_URL}`,
+            `Scroll down to the product card for ${prodName}`
+          ],
+          expected: 'Product with promotional sale label displays an original strikethrough price alongside the reduced price.',
+          actual: `Product card displays ${badgeText} label but shows only one standard price: ${prices[0]}.`,
+          element: badge,
+          severity: 'Medium'
+        });
+      }
+    });
+  }
+
+  // -------------------------------------------------------------
+  // 5d. Approved Defect: Cross-Page Currency Symbol Discrepancy
+  // Catches: 7325210 & 7321708 (Product price currency changes from local currency to GBP £)
+  // -------------------------------------------------------------
+  function checkCurrencyConsistency() {
+    const bodyText = document.body.innerText;
+    const gbpMatches = bodyText.match(/£\s*\d+(?:\.\d{2})?/g) || [];
+    const eurMatches = bodyText.match(/€\s*\d+(?:\.\d{2})?|\d+(?:\.\d{2})?\s*€/g) || [];
+    const sarMatches = bodyText.match(/\b\d+(?:\.\d{2})?\s*SAR\b/gi) || [];
+    const cnyMatches = bodyText.match(/CN¥\s*\d+|\b\d+\s*CN¥/gi) || [];
+    const uahMatches = bodyText.match(/\b\d+(?:\.\d{2})?\s*UAH\b/gi) || [];
+
+    const nonGbpCount = eurMatches.length + sarMatches.length + cnyMatches.length + uahMatches.length;
+    if (nonGbpCount > 5 && gbpMatches.length > 0 && gbpMatches.length <= 3) {
+      const el = Array.from(document.querySelectorAll('span, p, div, [class*="price" i]'))
+        .find(e => e.innerText && e.innerText.includes('£') && !e.closest('#qa-bug-hunter-root'));
+      if (el) {
+        addBug({
+          type: 'Functional',
+          area: PAGE_AREA,
+          title: 'Product price displays in UK pounds while store is set to local currency',
+          steps: [
+            `Navigate to: ${CURRENT_URL}`,
+            `Scroll to the price display section`
+          ],
+          expected: 'All prices consistently display in the selected regional store currency.',
+          actual: 'Price displays in British pounds (£) on a localized regional storefront.',
+          element: el,
+          severity: 'Medium'
+        });
+      }
+    }
+  }
+
+  // -------------------------------------------------------------
+  // 5e. Approved Defect: Shipping Fee Contradiction
+  // Catches: 7322613 (Free shipping banner contradicts applied fee) & 7321861
+  // -------------------------------------------------------------
+  function checkShippingFeeContradiction() {
+    const bodyText = document.body.innerText;
+    const hasFreeShippingBanner = /free\s+(?:standard\s+)?(?:delivery|shipping)/i.test(bodyText);
+    if (!hasFreeShippingBanner) return;
+
+    const shippingFeeMatch = bodyText.match(/(?:delivery|shipping)\s*(?:fee|charge|cost)?[^£$€\d]*[£$€]\s*(\d+(?:\.\d{2})?)/i);
+    if (shippingFeeMatch) {
+      const fee = parseFloat(shippingFeeMatch[1]);
+      if (fee > 0) {
+        addBug({
+          type: 'Functional',
+          area: PAGE_AREA,
+          title: 'Free shipping banner text contradicts applied shipping fee',
+          steps: [
+            `Navigate to: ${CURRENT_URL}`,
+            `Add items to the shopping bag`,
+            `Click the Shopping Bag icon in the header`
+          ],
+          expected: 'Shipping fee is £0.00 when the page displays a free delivery banner.',
+          actual: `Page displays free delivery banner but applies a shipping fee of ${shippingFeeMatch[0].trim()}.`,
+          element: null,
+          severity: 'High'
+        });
+      }
+    }
+  }
+
+  // -------------------------------------------------------------
+  // 5f. Approved Defect: Unresponsive Navigation Links
+  // Catches: 7322059 (Two links unresponsive in Women category) & 7321652 (Clothing link not clickable)
+  // -------------------------------------------------------------
+  function checkUnresponsiveNavLinks() {
+    const navEls = document.querySelectorAll('nav a, header a, [class*="menu" i] a, [class*="nav" i] a');
+    navEls.forEach((a) => {
+      if (a.closest('#qa-bug-hunter-root')) return;
+      const href = (a.getAttribute('href') || '').trim();
+      const text = (a.innerText || '').trim();
+      if (text.length < 2 || text.length > 50) return;
+
+      const style = window.getComputedStyle(a);
+      const isHidden = style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0';
+      const hasPointerNone = style.pointerEvents === 'none';
+
+      if (!isHidden && hasPointerNone && href && href !== '#') {
+        addBug({
+          type: 'Functional',
+          area: PAGE_AREA,
+          title: `Navigation link ${cleanUtestText(text)} is not clickable`,
+          steps: [
+            `Navigate to: ${CURRENT_URL}`,
+            `Click the ${cleanUtestText(text)} link in the navigation menu`
+          ],
+          expected: `The ${cleanUtestText(text)} navigation link responds to click interaction.`,
+          actual: `The ${cleanUtestText(text)} link has pointer-events disabled and does not respond to clicks.`,
+          element: a,
+          severity: 'Low'
+        });
+      }
+    });
+  }
+
+  // -------------------------------------------------------------
+  // 5g. Approved Defect: Maps API / Credential Error on Store Finder
+  // Catches: 7322240 (Our stores map displays invalid credentials error)
+  // -------------------------------------------------------------
+  function checkMapsApiError() {
+    const bodyText = document.body.innerText;
+    const mapsErrors = [
+      /Google Maps JavaScript API error/i,
+      /InvalidKeyMapError/i,
+      /Credentials error/i,
+      /Bing Maps error/i,
+      /This page can't load Google Maps correctly/i,
+      /ApiNotActivatedMapError/i
+    ];
+
+    for (const pattern of mapsErrors) {
+      if (pattern.test(bodyText)) {
+        addBug({
+          type: 'Functional',
+          area: PAGE_AREA,
+          title: 'Store finder map displays API credential authentication error',
+          steps: [
+            `Navigate to: ${CURRENT_URL}`,
+            `Click the Store Finder or Our Stores link`
+          ],
+          expected: 'Store finder map loads with valid API credentials and displays store locations.',
+          actual: 'Map displays an API credential error message preventing store locations from loading.',
+          element: null,
           severity: 'Medium'
         });
         break;
@@ -1063,14 +1237,104 @@
         title: 'Title vs Specifications Unit Contradiction',
         difficulty: 'Content',
         steps: '1. Navigate to: [PDP URL]\n2. Read the dimensions listed in the product title\n3. Click the Details and Specifications accordion'
+      },
+      {
+        id: 'pdp-currency-mismatch',
+        title: '✅ APPROVED #7325210: Product price in UK pounds while PLP shows local currency',
+        difficulty: 'High-Yield (Functional)',
+        steps: '1. Navigate to: [PDP URL]\n2. Scroll to the product price section\n3. Click the browser Back button to return to PLP'
+      },
+      {
+        id: 'pdp-image-color-desync',
+        title: '✅ APPROVED #7322025: Product image fails to update when selecting different colors',
+        difficulty: 'High-Yield (Visual)',
+        steps: '1. Navigate to: [PDP URL]\n2. Click the second color swatch\n3. Click the third color swatch'
+      },
+      {
+        id: 'pdp-size-guide-wrong',
+        title: '✅ APPROVED #7322246: Incorrect Size Guide opens when clicking Size chart',
+        difficulty: 'Medium (Functional)',
+        steps: '1. Navigate to: [PDP URL]\n2. Click the Size chart or Size Guide link\n3. Scroll through the guide table'
+      },
+      {
+        id: 'pdp-size-unit-swap',
+        title: '✅ APPROVED #7323296: Selecting IN displays centimeter measurements',
+        difficulty: 'Medium (Functional)',
+        steps: '1. Navigate to: [PDP URL]\n2. Click the Size Guide link\n3. Click the IN toggle button'
+      },
+      {
+        id: 'pdp-logged-out-photos',
+        title: '✅ APPROVED #7325722: Product photos shown only to logged-out user',
+        difficulty: 'High (Functional)',
+        steps: '1. Navigate to: [PDP URL]\n2. Click Sign In and log into account\n3. Click the browser Back button to return to PDP'
+      },
+      {
+        id: 'pdp-review-write-broken',
+        title: '✅ APPROVED #7322415: Button for writing review does not trigger any action',
+        difficulty: 'Medium (Functional)',
+        steps: '1. Navigate to: [PDP URL]\n2. Scroll down to the Reviews section\n3. Click the Write a Review button'
+      },
+      {
+        id: 'pdp-review-sort-broken',
+        title: '✅ APPROVED #7322940: Most helpful reviews sort not functioning',
+        difficulty: 'High (Functional)',
+        steps: '1. Navigate to: [PDP URL]\n2. Scroll down to the Reviews section\n3. Click the Most Helpful sort option'
+      },
+      {
+        id: 'pdp-shop-look-overlap',
+        title: '✅ APPROVED #7322029: Elements overlap inside Shop the look popup',
+        difficulty: 'Low (Visual)',
+        steps: '1. Navigate to: [PDP URL]\n2. Click the Shop the look button\n3. Scroll within the popup overlay'
       }
     ],
     'Cart & Checkout': [
       {
         id: 'cart-empty-counter-desync',
-        title: 'Shopping Bag Header Counter Desynchronization on Empty Bag',
-        difficulty: 'High-Yield (Logic / State)',
+        title: '✅ APPROVED x9: Shopping Bag Header Counter Desync on Empty Bag',
+        difficulty: 'High-Yield (Logic / State) — AUTO-PROBE ACTIVE',
         steps: '1. Navigate to: [Homepage URL]\n2. Add any product to the shopping bag\n3. Click the Shopping Bag icon in the header\n4. Click the Remove button on the item to empty the bag\n5. Click the store logo to navigate back to the Homepage'
+      },
+      {
+        id: 'cart-shipping-contradiction',
+        title: '✅ APPROVED #7322613 & #7321861: Free shipping banner contradicts applied fee',
+        difficulty: 'High-Yield (Financial) — AUTO-PROBE ACTIVE',
+        steps: '1. Navigate to: [Store URL]\n2. Add items totaling above the free shipping threshold\n3. Click the Shopping Bag icon in the header\n4. Scroll to the delivery fee section'
+      },
+      {
+        id: 'cart-checkout-fee',
+        title: '✅ APPROVED #7324706: Delivery fee still charged for orders over threshold',
+        difficulty: 'High-Yield (Financial)',
+        steps: '1. Navigate to: [Store URL]\n2. Add items totaling over CN¥ 150\n3. Click the Shopping Bag icon in the header\n4. Click Proceed to Checkout'
+      },
+      {
+        id: 'cart-clearpay-broken',
+        title: '✅ APPROVED #7322674: Clearpay payment option is not working',
+        difficulty: 'Critical (Functional)',
+        steps: '1. Navigate to: [Cart URL]\n2. Click Proceed to Checkout\n3. Click the Clearpay payment option'
+      },
+      {
+        id: 'cart-guest-checkout-error',
+        title: '✅ APPROVED #7323628: Error after clicking continue guest checkout',
+        difficulty: 'Medium (Functional)',
+        steps: '1. Navigate to: [Cart URL]\n2. Click Proceed to Checkout\n3. Click the Continue as Guest button'
+      },
+      {
+        id: 'cart-terms-wrong-locale',
+        title: '✅ APPROVED #7321627: Terms link opens wrong country site',
+        difficulty: 'Medium (Functional)',
+        steps: '1. Navigate to: [Checkout URL]\n2. Scroll to the Terms and Conditions link\n3. Click the Terms and Conditions link'
+      },
+      {
+        id: 'cart-wishlist-qty-drop',
+        title: '✅ APPROVED #7321613: Quantity decreases after moving from Wishlist to Bag',
+        difficulty: 'High (Functional)',
+        steps: '1. Navigate to: [PDP URL]\n2. Set quantity to 2\n3. Click Add to Bag\n4. Click the Wishlist heart icon on the item\n5. Click the Shopping Bag icon in the header'
+      },
+      {
+        id: 'cart-wishlist-price-total',
+        title: '✅ APPROVED #7323009: Wishlist shows total instead of unit price after moving from basket',
+        difficulty: 'Medium (Functional)',
+        steps: '1. Navigate to: [Cart URL]\n2. Click the Save for later or Move to Wishlist button\n3. Click the Wishlist icon in the header'
       },
       {
         id: 'cart-click-collect-spinner',
@@ -1095,15 +1359,57 @@
         title: 'Browser Back Button Item Resurrection in Cart',
         difficulty: 'Medium (Functional)',
         steps: '1. Navigate to: [Cart URL]\n2. Click the Remove button to delete item from bag\n3. Click the browser Back button'
-      },
-      {
-        id: 'cart-shipping-matrix',
-        title: 'Remote Postcode Freight Surcharge Calculation Discrepancy',
-        difficulty: 'High-Yield (Financial)',
-        steps: '1. Navigate to: [Checkout URL]\n2. Enter remote postcode AB39 2BQ into shipping address field'
       }
     ],
     'Collection Page': [
+      {
+        id: 'plp-color-filter-mismatch',
+        title: '✅ APPROVED x11: Color filter shows wrong color products',
+        difficulty: 'High-Yield (Functional) — MOST APPROVED PATTERN',
+        steps: '1. Navigate to: [Collection URL]\n2. Click the Colour filter dropdown\n3. Select a specific colour option\n4. Scroll through the filtered product grid'
+      },
+      {
+        id: 'plp-category-misclass',
+        title: '✅ APPROVED #7325040: Product displayed in wrong category',
+        difficulty: 'Medium (Functional)',
+        steps: '1. Navigate to: [Collection URL]\n2. Scroll through the product grid\n3. Click on a product that visually does not match the category'
+      },
+      {
+        id: 'plp-price-filter-range',
+        title: '✅ APPROVED #7322967: Under £30 filter applies £15-£30 and excludes under £15',
+        difficulty: 'High-Yield (Functional)',
+        steps: '1. Navigate to: [Collection URL]\n2. Click the Price filter dropdown\n3. Select the Under £30 option\n4. Scroll to products priced under £15'
+      },
+      {
+        id: 'plp-duplicate-filter-names',
+        title: '✅ APPROVED #7324279: Duplicated names for two different filter criteria',
+        difficulty: 'Medium (Functional)',
+        steps: '1. Navigate to: [Collection URL]\n2. Click the filter dropdown\n3. Scroll through the filter options list'
+      },
+      {
+        id: 'plp-review-count-mismatch',
+        title: '✅ APPROVED #7323646 & #7322788: Review count on PLP does not match PDP',
+        difficulty: 'High (Functional)',
+        steps: '1. Navigate to: [Collection URL]\n2. Scroll to a product card showing reviews\n3. Click that product to open PDP\n4. Scroll to the Reviews section on PDP'
+      },
+      {
+        id: 'plp-empty-product-slots',
+        title: '✅ APPROVED #7323639: Empty product spaces at bottom of page',
+        difficulty: 'High (Visual)',
+        steps: '1. Navigate to: [Collection URL]\n2. Scroll down to the bottom of the first page of results'
+      },
+      {
+        id: 'plp-images-fail-to-load',
+        title: '✅ APPROVED #7323699: Product images fail to load on PLP but display on PDP',
+        difficulty: 'Medium (Visual)',
+        steps: '1. Navigate to: [Collection URL]\n2. Scroll through the product grid\n3. Click a product card with a missing image'
+      },
+      {
+        id: 'plp-sale-badge-no-markdown',
+        title: '✅ APPROVED #7321550 & #7323258: On Sale label without discounted price — AUTO-PROBE ACTIVE',
+        difficulty: 'Medium (Functional)',
+        steps: '1. Navigate to: [Collection URL]\n2. Click the Offers or Sale category\n3. Scroll through the product grid'
+      },
       {
         id: 'plp-clear-all-stuck',
         title: 'Filter Clear All Fails to Reset Product Grid',
@@ -1112,8 +1418,8 @@
       },
       {
         id: 'plp-sort-numeric',
-        title: 'Price Sorting Orders Alphabetically Instead of Numerically',
-        difficulty: 'High-Yield (Functional)',
+        title: '✅ APPROVED #7325231: Price sort orders lowest to highest with High to Low',
+        difficulty: 'High-Yield (Functional) — AUTO-PROBE ACTIVE',
         steps: '1. Navigate to: [Collection URL]\n2. Click the Sort By dropdown\n3. Select the Price High to Low option'
       },
       {
@@ -1121,15 +1427,45 @@
         title: 'Price Filter Collision When Minimum Equals Maximum',
         difficulty: 'Medium (Functional)',
         steps: '1. Navigate to: [Collection URL]\n2. Drag minimum price slider until it matches maximum price'
-      },
-      {
-        id: 'plp-double-click',
-        title: 'Double-Clicking Filter Toggle Button Triggers Page Reload',
-        difficulty: 'Low (Functional)',
-        steps: '1. Navigate to: [Collection URL]\n2. Double-click the Filters toggle button rapidly'
       }
     ],
     'Homepage': [
+      {
+        id: 'home-bag-counter-desync',
+        title: '✅ APPROVED x9: Bag counter in header does not update — AUTO-PROBE ACTIVE',
+        difficulty: 'High-Yield (Logic / State)',
+        steps: '1. Navigate to: [Homepage URL]\n2. Click any product category\n3. Click Add to bag on any product\n4. Click the Shopping Bag icon in the header\n5. Click the Remove button to empty the bag\n6. Click the store logo to return to the Homepage'
+      },
+      {
+        id: 'home-nav-link-unresponsive',
+        title: '✅ APPROVED #7322059 & #7321652: Navigation links not clickable — AUTO-PROBE ACTIVE',
+        difficulty: 'Medium (Functional)',
+        steps: '1. Navigate to: [Homepage URL]\n2. Click the Women or Men category dropdown\n3. Click each link in the category list'
+      },
+      {
+        id: 'home-careers-bad-request',
+        title: '✅ APPROVED #7321936: Careers page displays bad request error',
+        difficulty: 'Medium (Functional)',
+        steps: '1. Navigate to: [Homepage URL]\n2. Scroll down to the footer\n3. Click the Careers link'
+      },
+      {
+        id: 'home-search-product-code',
+        title: '✅ APPROVED #7325445: Search by product code does not work',
+        difficulty: 'High (Functional)',
+        steps: '1. Navigate to: [Homepage URL]\n2. Click the search bar\n3. Type a product code into the search field\n4. Click the search button'
+      },
+      {
+        id: 'home-search-redirect',
+        title: '✅ APPROVED #7321778: Search query opens product page instead of results',
+        difficulty: 'High (Functional)',
+        steps: '1. Navigate to: [Homepage URL]\n2. Click the search bar\n3. Type bots into the search field\n4. Click the search button'
+      },
+      {
+        id: 'home-bag-icon-unresponsive',
+        title: '✅ APPROVED #7322800: Bag icon unresponsive until an item is added',
+        difficulty: 'Medium (Functional)',
+        steps: '1. Navigate to: [Homepage URL]\n2. Click the Shopping Bag icon in the header'
+      },
       {
         id: 'home-megamenu-sticky',
         title: 'Header Mega-Menu Dropdown Traps Interaction',
@@ -1155,6 +1491,112 @@
         steps: '1. Navigate to: [Homepage URL]\n2. Click promotional banner links in header navigation'
       }
     ],
+    'Account & Auth': [
+      {
+        id: 'acct-secure-cancel-error',
+        title: '✅ APPROVED #7324645: Canceling Secure your account shows error',
+        difficulty: 'Medium (Functional)',
+        steps: '1. Navigate to: [Account URL]\n2. Click the Change Password option\n3. Click the Cancel button on the security prompt'
+      },
+      {
+        id: 'acct-icons-disappear-login',
+        title: '✅ APPROVED #7322938: Account and Wishlist icons disappear after login',
+        difficulty: 'High (Functional)',
+        steps: '1. Navigate to: [Homepage URL]\n2. Click the Sign In link\n3. Type valid credentials and click Sign In'
+      },
+      {
+        id: 'acct-email-redirect',
+        title: '✅ APPROVED #7322377: Change email triggers redirect to secure account page',
+        difficulty: 'High (Functional)',
+        steps: '1. Navigate to: [Account URL]\n2. Click the Personal Details section\n3. Click the Change Email link'
+      },
+      {
+        id: 'acct-store-map-error',
+        title: '✅ APPROVED #7322240: Our stores map displays credentials error — AUTO-PROBE ACTIVE',
+        difficulty: 'Medium (Functional)',
+        steps: '1. Navigate to: [Account URL]\n2. Click the Our Stores link\n3. Click the Search button'
+      },
+      {
+        id: 'acct-store-search-broken',
+        title: '✅ APPROVED #7323519: Store search button unresponsive',
+        difficulty: 'Medium (Functional)',
+        steps: '1. Navigate to: [Account URL]\n2. Click the Store Finder link\n3. Type a city name into the search field\n4. Click the Search button'
+      },
+      {
+        id: 'acct-newsletter-invalid',
+        title: '✅ APPROVED #7322186: Invalid value listed in newsletter languages',
+        difficulty: 'Low (Functional)',
+        steps: '1. Navigate to: [Account URL]\n2. Click the Communication Preferences section\n3. Click the Language dropdown'
+      },
+      {
+        id: 'acct-lang-untranslated',
+        title: '✅ APPROVED #7322718: Language preference shows untranslated text keys',
+        difficulty: 'Low (Functional)',
+        steps: '1. Navigate to: [Account URL]\n2. Click the Personal Details section\n3. Click the Language dropdown'
+      },
+      {
+        id: 'acct-cursor-wrong',
+        title: '✅ APPROVED #7322302: Cursor is text cursor not pointer on clickable elements',
+        difficulty: 'Low (Visual)',
+        steps: '1. Navigate to: [Account URL]\n2. Move cursor over clickable links and buttons'
+      },
+      {
+        id: 'acct-notify-me-broken',
+        title: '✅ APPROVED #7322112: Out-of-stock Notify me button does not open prompt',
+        difficulty: 'Medium (Functional)',
+        steps: '1. Navigate to: [PDP URL for out-of-stock item]\n2. Click the Notify Me button'
+      }
+    ],
+    'Sitemap & Content': [
+      {
+        id: 'sitemap-undefined-headings',
+        title: '✅ APPROVED #7324618: undefined displayed as category headings — AUTO-PROBE ACTIVE',
+        difficulty: 'Low (Content)',
+        steps: '1. Navigate to: [Sitemap URL]\n2. Scroll down to the Women and Men sections'
+      },
+      {
+        id: 'content-wrong-translation',
+        title: '✅ APPROVED #7324308: Wrong translation of category name',
+        difficulty: 'Medium (Content)',
+        steps: '1. Navigate to: [PLP URL]\n2. Scroll to the category breadcrumb or heading'
+      },
+      {
+        id: 'content-spanish-currency',
+        title: '✅ APPROVED #7322733: Currency in Spanish on English page',
+        difficulty: 'Low (Content)',
+        steps: '1. Navigate to: [PDP URL]\n2. Scroll to the product price section'
+      },
+      {
+        id: 'content-uppercase-link',
+        title: '✅ APPROVED #7323203: Inappropriate uppercase in Save for later link',
+        difficulty: 'Low (Content)',
+        steps: '1. Navigate to: [Cart URL]\n2. Scroll to the Save for later link on a cart item'
+      },
+      {
+        id: 'content-footer-cursor',
+        title: '✅ APPROVED #7323867: Footer link cursor does not change on hover',
+        difficulty: 'Low (Visual)',
+        steps: '1. Navigate to: [Homepage URL]\n2. Scroll down to the footer links section\n3. Move cursor over each footer link'
+      },
+      {
+        id: 'help-stores-no-info',
+        title: '✅ APPROVED #7322265: Clicking Stores in Help menu provides no information',
+        difficulty: 'Medium (Functional)',
+        steps: '1. Navigate to: [Homepage URL]\n2. Click the Help link in the header or footer\n3. Click the Stores link in the Help menu'
+      },
+      {
+        id: 'help-jobs-error',
+        title: '✅ APPROVED #7322347: Error page opens after clicking job offers hyperlink',
+        difficulty: 'Low (Functional)',
+        steps: '1. Navigate to: [Help Page URL]\n2. Click the Job Offers hyperlink'
+      },
+      {
+        id: 'offers-no-products',
+        title: '✅ APPROVED #7322098: No products appear after clicking Shop Now on SAR 99 offers',
+        difficulty: 'Low (Functional)',
+        steps: '1. Navigate to: [Homepage URL]\n2. Click the Offers section\n3. Click Shop Now on the SAR 99 or Less offers tile'
+      }
+    ],
     'Default': [
       {
         id: 'gen-utf8-leak',
@@ -1175,7 +1617,7 @@
     const filter = state.playbookFilter || 'current';
     if (filter === 'all') {
       const all = [];
-      const sections = ['Product Details Page', 'Collection Page', 'Cart & Checkout', 'Homepage'];
+      const sections = ['Product Details Page', 'Collection Page', 'Cart & Checkout', 'Homepage', 'Account & Auth', 'Sitemap & Content'];
       for (const area of sections) {
         if (PLAYBOOKS[area]) {
           PLAYBOOKS[area].forEach((item) => all.push({ ...item, pageArea: area }));
@@ -1187,6 +1629,8 @@
     if (filter === 'plp') return PLAYBOOKS['Collection Page'].map((i) => ({ ...i, pageArea: 'Collection Page' }));
     if (filter === 'cart') return PLAYBOOKS['Cart & Checkout'].map((i) => ({ ...i, pageArea: 'Cart & Checkout' }));
     if (filter === 'home') return (PLAYBOOKS['Homepage'] || PLAYBOOKS['Default']).map((i) => ({ ...i, pageArea: 'Homepage' }));
+    if (filter === 'account') return (PLAYBOOKS['Account & Auth'] || []).map((i) => ({ ...i, pageArea: 'Account & Auth' }));
+    if (filter === 'content') return (PLAYBOOKS['Sitemap & Content'] || []).map((i) => ({ ...i, pageArea: 'Sitemap & Content' }));
 
     // 'current'
     const currentList = PLAYBOOKS[PAGE_AREA] || PLAYBOOKS['Homepage'] || PLAYBOOKS['Default'];
@@ -1381,18 +1825,20 @@
               ? `
               <div class="qa-playbook-section">
                 <div class="qa-playbook-header">
-                  <strong>🎯 High-Yield Exploits: <em>${state.playbookFilter === 'all' ? 'All Areas (19 Recipes)' : state.playbookFilter === 'pdp' ? 'Product Page (PDP)' : state.playbookFilter === 'plp' ? 'Collection Page (PLP)' : state.playbookFilter === 'cart' ? 'Cart & Checkout' : state.playbookFilter === 'home' ? 'Homepage' : PAGE_AREA}</em></strong>
+                  <strong>🎯 High-Yield Exploits: <em>${state.playbookFilter === 'all' ? 'All Areas (19 Recipes)' : state.playbookFilter === 'pdp' ? 'Product Page (PDP)' : state.playbookFilter === 'plp' ? 'Collection Page (PLP)' : state.playbookFilter === 'cart' ? 'Cart & Checkout' : state.playbookFilter === 'home' ? 'Homepage' : state.playbookFilter === 'account' ? 'Account and Auth' : state.playbookFilter === 'content' ? 'Sitemap and Content' : PAGE_AREA}</em></strong>
                   <p>Derived from real uTest & Digivante approved bugs. Try these interactive edge cases right now:</p>
                 </div>
 
                 <!-- Playbook Category Filter Pills -->
                 <div class="qa-playbook-filter-bar">
                   <button type="button" class="qa-pb-filter-pill ${state.playbookFilter === 'current' ? 'qa-pb-active' : ''}" data-filter="current">📌 Current (${PAGE_AREA})</button>
-                  <button type="button" class="qa-pb-filter-pill ${state.playbookFilter === 'all' ? 'qa-pb-active' : ''}" data-filter="all">🌐 All Recipes (19)</button>
+                  <button type="button" class="qa-pb-filter-pill ${state.playbookFilter === 'all' ? 'qa-pb-active' : ''}" data-filter="all">🌐 All Recipes</button>
                   <button type="button" class="qa-pb-filter-pill ${state.playbookFilter === 'pdp' ? 'qa-pb-active' : ''}" data-filter="pdp">👗 Product (PDP)</button>
                   <button type="button" class="qa-pb-filter-pill ${state.playbookFilter === 'plp' ? 'qa-pb-active' : ''}" data-filter="plp">🗂️ Category (PLP)</button>
                   <button type="button" class="qa-pb-filter-pill ${state.playbookFilter === 'cart' ? 'qa-pb-active' : ''}" data-filter="cart">🛒 Cart / Checkout</button>
                   <button type="button" class="qa-pb-filter-pill ${state.playbookFilter === 'home' ? 'qa-pb-active' : ''}" data-filter="home">🏠 Homepage</button>
+                   <button type="button" class="qa-pb-filter-pill ${state.playbookFilter === 'account' ? 'qa-pb-active' : ''}" data-filter="account">👤 Account</button>
+                   <button type="button" class="qa-pb-filter-pill ${state.playbookFilter === 'content' ? 'qa-pb-active' : ''}" data-filter="content">📝 Content</button>
                 </div>
 
                 ${playbookRecipes
@@ -1729,6 +2175,11 @@
     checkPriceSorting();
     checkCartMath();
     checkCartCounterDesync();
+    checkSaleDiscountBadge();
+    checkCurrencyConsistency();
+    checkShippingFeeContradiction();
+    checkUnresponsiveNavLinks();
+    checkMapsApiError();
     checkDeadLinks();
     injectActiveProbes();
   }
