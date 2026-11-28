@@ -25,12 +25,12 @@
       id: 'utest',
       name: 'uTest',
       icon: '🌐',
-      formatTitle: (device, page, area, title) => `${device} - ${area} - ${cleanUtestText(title)}`,
+      formatTitle: (device, page, area, title) => `[${area || page || 'Homepage'}] - ${cleanUtestText(title)}`,
       clampSeverity: (sev) => sev,
       guidelines: {
-        titleRule: 'Rules 3.1, 3.4, 3.6: [OS] - [Area] - [Description], strictly NO quotes, <85 chars',
-        stepsRule: 'Rule 6: Step 1 starts with base URL, sequential, reproducible',
-        attachmentRule: 'Rules 12.1 & 12.2: Full desktop (URL bar + taskbar with clock) + neat red rectangle'
+        titleRule: 'Track 17 Pt 1.2: [Area] - Description (e.g. [Homepage] - Description), strictly NO quotes, <85 chars',
+        stepsRule: 'Track 17 Pt 2.3: URL in Step 1 ONLY. Physical action verbs only (NO observe, check, see, find, notice). Single action per step.',
+        attachmentRule: 'Track 17 Pt 12: Full desktop (URL bar + taskbar with clock) + neat red rectangle'
       }
     },
     digivante: {
@@ -41,7 +41,7 @@
       clampSeverity: (sev) => (sev === 'Critical' || sev === 'Highest' ? 'High' : (sev === 'Lowest' ? 'Medium' : sev)),
       guidelines: {
         titleRule: 'Page affected > Area affected > Description',
-        stepsRule: 'Step-by-step reproduction with URL in scope',
+        stepsRule: 'Step-by-step reproduction with URL in Step 1 only',
         attachmentRule: 'Desktop date & time mandatory. Functional High REQUIRES video evidence!'
       }
     }
@@ -145,14 +145,62 @@
     'facebook.net'
   ];
 
-  // Helper to sanitize strings strictly per Rule 3.4 (No quotes, no apostrophes)
+  // Helper to sanitize strings strictly per Rule 3.4 (No quotes, no apostrophes, no backticks)
   function cleanUtestText(str) {
     if (!str) return '';
     return str
-      .replace(/['"“”‘’]/g, '') // Strip quotes
+      .replace(/['"“”‘’`«»]/g, '') // Strip quotes and backticks
       .replace(/[<>]/g, '')
       .replace(/\s+/g, ' ')
       .trim();
+  }
+
+  // 🛡️ Strict Track 17 Step & Text Sanitizer (Eliminates observe, check, view, find, see, notice, and mid-step URLs)
+  const BANNED_STEP_WORDS = /\b(observe|check if|check whether|check that|check|view result|view|find|see if|see that|see|pay attention to|pay attention|notice that|notice)\b/gi;
+
+  function sanitizeStep(step, stepIndex) {
+    if (!step) return '';
+    let cleaned = cleanUtestText(step);
+    
+    // Rule: URL in Step 1 ONLY. In subsequent steps, strip explicit URLs
+    if (stepIndex > 0) {
+      cleaned = cleaned.replace(/https?:\/\/[^\s)]+/gi, '').replace(/\s*:\s*$/, '').trim();
+    }
+    
+    // Rule: Eliminate banned observation words from steps
+    cleaned = cleaned.replace(BANNED_STEP_WORDS, '').replace(/\s+/g, ' ').trim();
+    // Clean trailing punctuation or orphan colons
+    cleaned = cleaned.replace(/[:\-,\s]+$/, '').trim();
+    return cleaned;
+  }
+
+  function sanitizeStepsList(steps, initialUrl) {
+    const validSteps = [];
+    
+    // Step 1: Strict entry point URL only
+    const startUrl = initialUrl || CURRENT_URL || BASE_URL;
+    validSteps.push(`Navigate to: ${startUrl}`);
+
+    for (let i = 0; i < steps.length; i++) {
+      const raw = steps[i];
+      // Skip redundant initial navigation / address bar boilerplates
+      if (raw.toLowerCase().includes('open google chrome') || raw.toLowerCase().includes('in the url address bar')) {
+        continue;
+      }
+      // Skip steps that are pure observation (what belongs in results)
+      if (/^\s*(observe|check|notice|view|see)\b/i.test(raw)) {
+        continue;
+      }
+
+      const cleaned = sanitizeStep(raw, validSteps.length);
+      // Ensure step starts with an uppercase letter and has sufficient content
+      if (cleaned.length > 3) {
+        const capitalized = cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+        validSteps.push(capitalized);
+      }
+    }
+
+    return validSteps;
   }
 
   function getNearbyName(el) {
@@ -181,13 +229,11 @@
       area: PAGE_AREA,
       title: 'JavaScript runtime error occurs on page interaction',
       steps: [
-        `Open Google Chrome on Windows 11 and navigate to: ${BASE_URL}/`,
-        `In the URL address bar, navigate to: ${CURRENT_URL}`,
-        `Interact with page elements or click buttons`,
-        `Observe the browser response`
+        `Navigate to: ${CURRENT_URL}`,
+        `Click interactive elements on the page`
       ],
-      expected: 'Page scripts should execute smoothly without unhandled exceptions.',
-      actual: `JavaScript runtime exception occurred at ${cleanUtestText(file)} line ${event.lineno || 0}.`,
+      expected: 'Page scripts execute smoothly without unhandled console exceptions.',
+      actual: `JavaScript runtime exception occurs at ${cleanUtestText(file)} line ${event.lineno || 0}.`,
       element: null,
       severity: 'Critical'
     });
@@ -229,12 +275,10 @@
           area: PAGE_AREA,
           title: `No image found placeholder displayed on ${name} product card`,
           steps: [
-            `Open Google Chrome on Windows 11 and navigate to: ${BASE_URL}/`,
-            `In the URL address bar, navigate to: ${CURRENT_URL}`,
-            `Scroll down to locate the product card for ${name}`,
-            `Observe the product image area`
+            `Navigate to: ${CURRENT_URL}`,
+            `Scroll down to locate the product card for ${name}`
           ],
-          expected: `The product card for ${name} should display a valid product photograph.`,
+          expected: `The product card for ${name} displays a valid product photograph.`,
           actual: `The product card displays a placeholder graphic with text No image found instead of the product photo.`,
           element: img,
           severity: 'Medium'
@@ -253,13 +297,11 @@
           area: PAGE_AREA,
           title: `${name} image asset failed to load`,
           steps: [
-            `Open Google Chrome on Windows 11 and navigate to: ${BASE_URL}/`,
-            `In the URL address bar, navigate to: ${CURRENT_URL}`,
-            `Scroll down to locate the section for ${name}`,
-            `Observe the image area`
+            `Navigate to: ${CURRENT_URL}`,
+            `Scroll down to locate the image section for ${name}`
           ],
-          expected: `The image for ${name} should load and render properly without breaking.`,
-          actual: `Image asset failed to load (HTTP 404): ${cleanUtestText(img.src.substring(0, 80))}`,
+          expected: `The image for ${name} loads and renders properly without broken assets.`,
+          actual: `Image asset failed to load with HTTP 404: ${cleanUtestText(img.src.substring(0, 80))}.`,
           element: img,
           severity: 'Medium'
         });
@@ -310,13 +352,11 @@
             area: PAGE_AREA,
             title: `Corrupted character artifact ${pattern.label} displayed on ${rawName}`,
             steps: [
-              `Open Google Chrome on Windows 11 and navigate to: ${BASE_URL}/`,
-              `In the URL address bar, navigate to: ${CURRENT_URL}`,
-              `Locate the section for ${rawName}`,
-              `Observe the text content and character encoding`
+              `Navigate to: ${CURRENT_URL}`,
+              `Scroll down to the text section for ${rawName}`
             ],
-            expected: 'All copy should render clean typographic characters without UTF-8 encoding corruptions.',
-            actual: `Text renders corrupted database/encoding artifact: "${cleanUtestText(text.substring(0, 70))}".`,
+            expected: 'All copy renders clean typographic characters without UTF-8 encoding corruptions.',
+            actual: `Text renders corrupted database encoding artifact: ${cleanUtestText(text.substring(0, 70))}.`,
             element: node.parentElement,
             severity: 'Low'
           });
@@ -367,12 +407,10 @@
           area: 'Collection Page',
           title: `Price Low to High sorting displays higher priced ${current.name} before ${next.name}`,
           steps: [
-            `Open Google Chrome on Windows 11 and navigate to: ${BASE_URL}/`,
             `Navigate to: ${CURRENT_URL}`,
-            `Select Sort By Price Low to High`,
-            `Observe product listing order`
+            `Click the Sort dropdown and select Price Low to High`
           ],
-          expected: 'Products must be strictly ordered from lowest price to highest price.',
+          expected: 'Products are strictly ordered from lowest price to highest price.',
           actual: `Product ${current.name} priced at ${current.price} appears before ${next.name} priced at ${next.price}.`,
           element: next.element,
           severity: 'Medium'
@@ -386,12 +424,10 @@
           area: 'Collection Page',
           title: `Price High to Low sorting displays lower priced ${current.name} before ${next.name}`,
           steps: [
-            `Open Google Chrome on Windows 11 and navigate to: ${BASE_URL}/`,
             `Navigate to: ${CURRENT_URL}`,
-            `Select Sort By Price High to Low`,
-            `Observe product listing order`
+            `Click the Sort dropdown and select Price High to Low`
           ],
-          expected: 'Products must be strictly ordered from highest price to lowest price.',
+          expected: 'Products are strictly ordered from highest price to lowest price.',
           actual: `Product ${current.name} priced at ${current.price} appears before ${next.name} priced at ${next.price}.`,
           element: next.element,
           severity: 'Medium'
@@ -440,13 +476,12 @@
           area: 'Cart & Checkout',
           title: cleanUtestText(title),
           steps: [
-            `Open Google Chrome on Windows 11 and navigate to: ${BASE_URL}/`,
-            `Add items to cart and navigate to the cart page: ${CURRENT_URL}`,
-            `Review the breakdown under order summary (Subtotal: ${subtotal.toFixed(2)}, Discount: -${discount.toFixed(2)}, Shipping: ${shipping.toFixed(2)})`,
-            `Observe the displayed Total`
+            `Navigate to: ${BASE_URL}`,
+            `Add products to the shopping bag`,
+            `Click the Shopping Bag icon in the header to view cart summary`
           ],
-          expected: expected,
-          actual: actual,
+          expected: cleanUtestText(expected),
+          actual: cleanUtestText(actual),
           element: findElementWithText(totalMatch[1]),
           severity: 'Critical'
         });
@@ -505,17 +540,17 @@
       if (count > 0) {
         addBug({
           type: 'Functional',
-          area: 'Shopping Bag',
-          title: `Bag counter badge in header displays count ${count} when shopping bag is empty`,
+          area: 'Homepage',
+          title: `Shopping bag counter icon in header continues to display ${count} when shopping bag is empty`,
           steps: [
-            `Open Google Chrome on Windows 11 and navigate to: ${BASE_URL}/`,
-            `Add items to the shopping bag`,
-            `Click the Shopping Bag icon in the header to view the bag: ${CURRENT_URL}`,
-            `Remove all items from the shopping bag`,
-            `Observe the shopping bag page and the header bag icon counter`
+            `Navigate to: ${BASE_URL}`,
+            `Add any product to the shopping bag`,
+            `Click the Shopping Bag icon in the header`,
+            `Click the Remove button on the item to empty the bag`,
+            `Click the store logo in the header to navigate back to the Homepage`
           ],
-          expected: 'When all items are removed from the bag, the header bag icon counter should update to 0 or disappear.',
-          actual: `The shopping bag displays an empty bag message, but the header bag icon counter badge continues to display ${count}.`,
+          expected: 'The shopping bag counter icon in the header updates to 0 after all items are removed.',
+          actual: `The shopping bag counter icon in the header continues to display ${count} when the bag is empty.`,
           element: targetEl,
           severity: 'Medium'
         });
@@ -545,13 +580,11 @@
           area: PAGE_AREA,
           title: `Interactive link ${cleanT} points to invalid test target`,
           steps: [
-            `Open Google Chrome on Windows 11 and navigate to: ${BASE_URL}/`,
-            `In the URL address bar, navigate to: ${CURRENT_URL}`,
-            `Locate the link labeled ${cleanT}`,
-            `Observe the destination link URL`
+            `Navigate to: ${CURRENT_URL}`,
+            `Click the link labeled ${cleanT}`
           ],
-          expected: 'All links should point to valid, live production endpoints.',
-          actual: `Link target contains broken value: href=${cleanUtestText(href.substring(0, 40))}.`,
+          expected: 'All interactive links point to valid, live production endpoints.',
+          actual: `The link target points to invalid destination: ${cleanUtestText(href.substring(0, 40))}.`,
           element: a,
           severity: 'High'
         });
@@ -567,13 +600,11 @@
             area: PAGE_AREA,
             title: `Card ${cleanT} contains empty href target and fails to navigate`,
             steps: [
-              `Open Google Chrome on Windows 11 and navigate to: ${BASE_URL}/`,
-              `In the URL address bar, navigate to: ${CURRENT_URL}`,
-              `Locate the card labeled ${cleanT}`,
-              `Click on the card`
+              `Navigate to: ${CURRENT_URL}`,
+              `Click the card labeled ${cleanT}`
             ],
-            expected: 'Clicking the card should navigate to the details page.',
-            actual: 'The card has an empty href target (href="") and does not navigate when clicked.',
+            expected: 'Clicking the card navigates to the item details page.',
+            actual: 'The card has an empty href target attribute and does not navigate when clicked.',
             element: a,
             severity: 'Low'
           });
@@ -789,12 +820,12 @@
                   area: PAGE_AREA,
                   title: `Quantity input accepts decimal value 0.5 on ${name}`,
                   steps: [
-                    `Open Google Chrome on Windows 11 and navigate to: ${BASE_URL}/`,
                     `Navigate to: ${CURRENT_URL}`,
-                    `Locate the quantity input field for ${name}`,
-                    `Enter decimal quantity 0.5 and add product to bag`
+                    `Click the quantity input field for ${name}`,
+                    `Type 0.5 into the quantity field`,
+                    `Click the Add to Bag button`
                   ],
-                  expected: 'Quantity input must reject decimal numbers and enforce positive integers.',
+                  expected: 'The quantity input field rejects decimal numbers and enforces positive integers.',
                   actual: 'The system accepts decimal quantity 0.5 and adds item without whole-integer validation.',
                   element: input,
                   severity: 'Medium'
@@ -827,12 +858,12 @@
                   area: PAGE_AREA,
                   title: `Quantity input accepts negative value -1 on ${name}`,
                   steps: [
-                    `Open Google Chrome on Windows 11 and navigate to: ${BASE_URL}/`,
                     `Navigate to: ${CURRENT_URL}`,
-                    `Locate the quantity selector for ${name}`,
-                    `Enter negative value -1 and attempt to add to cart`
+                    `Click the quantity input field for ${name}`,
+                    `Type -1 into the quantity field`,
+                    `Click the Add to Bag button`
                   ],
-                  expected: 'Quantity input should reject negative numbers.',
+                  expected: 'The quantity input field rejects negative numbers.',
                   actual: 'The field accepts negative value -1 without rejection, risking financial cart discrepancy.',
                   element: input,
                   severity: 'High'
@@ -883,11 +914,10 @@
           area: PAGE_AREA,
           title: 'Quantity dropdown contains non-integer or zero values',
           steps: [
-            `Open Google Chrome on Windows 11 and navigate to: ${BASE_URL}/`,
             `Navigate to: ${CURRENT_URL}`,
-            `Inspect the quantity dropdown options`
+            `Click the quantity dropdown selector`
           ],
-          expected: 'Quantity dropdown should only list positive integers (1, 2, 3...).',
+          expected: 'The quantity dropdown selector only lists positive integers.',
           actual: `Dropdown options include invalid values: ${vals.join(', ')}.`,
           element: select,
           severity: 'Medium'
@@ -939,17 +969,17 @@
       }
       addBug({
         type: 'Functional',
-        area: 'Shopping Bag',
-        title: `Bag counter badge in header displays count ${count} when shopping bag is empty`,
+        area: 'Homepage',
+        title: `Shopping bag counter icon in header continues to display ${count} when shopping bag is empty`,
         steps: [
-          `Open Google Chrome on Windows 11 and navigate to: ${BASE_URL}/`,
-          `Add items to the shopping bag`,
-          `Click the Shopping Bag icon in the header to view the bag: ${CURRENT_URL}`,
-          `Remove all items from the shopping bag`,
-          `Observe the shopping bag page and the header bag icon counter`
+          `Navigate to: ${BASE_URL}`,
+          `Add any product to the shopping bag`,
+          `Click the Shopping Bag icon in the header`,
+          `Click the Remove button on the item to empty the bag`,
+          `Click the store logo in the header to navigate back to the Homepage`
         ],
-        expected: 'When all items are removed from the bag, the header bag icon counter should update to 0 or disappear.',
-        actual: `The shopping bag displays an empty bag message, but the header bag icon counter badge continues to display ${count}.`,
+        expected: 'The shopping bag counter icon in the header updates to 0 after all items are removed.',
+        actual: `The shopping bag counter icon in the header continues to display ${count} when the bag is empty.`,
         element: targetEl,
         severity: 'Medium'
       });
@@ -1006,137 +1036,137 @@
     'Product Details Page': [
       {
         id: 'pdp-size-fit-matrix',
-        title: 'Size / Fit Matrix Desync (Waist vs Leg Length vs Out of Stock)',
+        title: 'Size Fit Matrix Desync Across Out of Stock Combinations',
         difficulty: 'High-Yield (Logic)',
-        steps: '1. On PDP (e.g. trousers or suit with 2-axis size: Waist & Leg Length, or shoes/dress).\n2. Select an Out of Stock size combination (observe "Add to Bag" disables or displays "Out of Stock").\n3. Switch to an In-Stock Waist size.\n4. Check if "Add to Bag" remains permanently disabled or displays wrong stock/price state.'
+        steps: '1. Navigate to: [PDP URL]\n2. Click an out of stock size combination\n3. Click an in stock waist size\n4. Click the Add to Bag button'
       },
       {
         id: 'pdp-decimal-qty',
-        title: 'Decimal & Zero Quantity Exploit (0.5, 0, Negative)',
+        title: 'Decimal and Zero Quantity Entry in Quantity Input Field',
         difficulty: 'High-Yield (Functional)',
-        steps: '1. Click into Quantity box or use the ⚡ PROBE buttons.\n2. Enter 0.5 or -1 and click "Add to Bag".\n3. Verify if cart allows buying fractional items or alters subtotal unexpectedly.'
+        steps: '1. Navigate to: [PDP URL]\n2. Click into the quantity input field\n3. Type 0.5 into the field\n4. Click the Add to Bag button'
       },
       {
         id: 'pdp-variant-desync',
         title: 'Variant Swatch State Desynchronization',
         difficulty: 'Common (Logic)',
-        steps: '1. Switch rapidly between 2-3 different colour/pattern swatches.\n2. Observe if gallery images, SKU code, or delivery availability get stuck on the previous variant.'
+        steps: '1. Navigate to: [PDP URL]\n2. Click the second color swatch\n3. Click the third color swatch'
       },
       {
         id: 'pdp-landscape-scroll',
-        title: 'Size Guide / Specifications Modal Scroll Lock',
+        title: 'Size Guide Modal Scroll Trapping in Reduced Height Window',
         difficulty: 'Cosmetic / Functional',
-        steps: '1. Open Size Guide or Full Specifications modal.\n2. Resize browser window height to <700px (or rotate mobile device to landscape).\n3. Check if modal lacks vertical scrolling, trapping user or cutting off dimensions.'
+        steps: '1. Navigate to: [PDP URL]\n2. Click the Size Guide link to open modal dialog\n3. Resize browser window height below 700px\n4. Scroll vertically within the modal overlay'
       },
       {
         id: 'pdp-dimension-mismatch',
         title: 'Title vs Specifications Unit Contradiction',
         difficulty: 'Content',
-        steps: '1. Read dimensions, fabric, or sizing in product title.\n2. Open "Details & Care" / Specifications section.\n3. Verify if conflicting specs (e.g. 100% Wool vs Polyester blend) are displayed.'
+        steps: '1. Navigate to: [PDP URL]\n2. Read the dimensions listed in the product title\n3. Click the Details and Specifications accordion'
       }
     ],
     'Cart & Checkout': [
       {
         id: 'cart-empty-counter-desync',
-        title: 'Empty Bag Header Counter Desynchronization',
+        title: 'Shopping Bag Header Counter Desynchronization on Empty Bag',
         difficulty: 'High-Yield (Logic / State)',
-        steps: '1. Add any product to the shopping bag.\n2. Observe header bag badge displays count 1.\n3. Navigate to the bag page and click Remove to delete the item.\n4. Check if header bag icon continues to display count badge (1) despite the bag being empty.'
+        steps: '1. Navigate to: [Homepage URL]\n2. Add any product to the shopping bag\n3. Click the Shopping Bag icon in the header\n4. Click the Remove button on the item to empty the bag\n5. Click the store logo to navigate back to the Homepage'
       },
       {
         id: 'cart-click-collect-spinner',
-        title: 'Click & Collect Remote Postcode Spinner Freeze',
+        title: 'Click and Collect Remote Postcode Loading Freeze',
         difficulty: 'High-Yield (Functional)',
-        steps: '1. In Basket / Checkout, select "Click & Collect".\n2. Enter an offshore or remote UK postcode (e.g. BT1 1AA for Belfast, ZE1 0AA for Shetland, or IM1 1AA for Isle of Man).\n3. Observe: Does the store finder freeze with an infinite loading spinner instead of listing stores or displaying a clear notice?'
+        steps: '1. Navigate to: [Cart URL]\n2. Select Click and Collect delivery option\n3. Type remote postcode BT1 1AA into search field\n4. Click the Find Stores button'
       },
       {
         id: 'cart-crosstalk',
-        title: 'Cross-Item Row Index Mutation (Crosstalk)',
+        title: 'Cross-Item Row Index Mutation Between Cart Items',
         difficulty: 'Critical (Logic)',
-        steps: '1. Add 2 different items to the shopping bag.\n2. Increase the quantity or remove Item 1.\n3. Observe: Does Item 2 quantity or price unexpectedly change or decrease?'
+        steps: '1. Navigate to: [Store URL]\n2. Add two different products to the shopping bag\n3. Click the Shopping Bag icon in the header\n4. Increase quantity of the first product by 1'
       },
       {
         id: 'cart-rapid-click',
-        title: 'Rapid Plus Button Race Condition',
+        title: 'Rapid Quantity Plus Button Click Race Condition',
         difficulty: 'High (Functional)',
-        steps: '1. In shopping bag / basket, rapidly click the + button 10 times (or use ⚡ STEPPER probe).\n2. Observe if quantity counter freezes, desyncs from subtotal, or throws network errors.'
+        steps: '1. Navigate to: [Store URL]\n2. Add any product to the shopping bag\n3. Click the Shopping Bag icon in the header\n4. Click the quantity plus button 10 times in rapid succession'
       },
       {
         id: 'cart-back-button',
-        title: 'Back-Button Item Resurrection',
+        title: 'Browser Back Button Item Resurrection in Cart',
         difficulty: 'Medium (Functional)',
-        steps: '1. Remove an item from the shopping bag.\n2. Click the browser Back button.\n3. Check if deleted item reappears in the cart and allows checkout.'
+        steps: '1. Navigate to: [Cart URL]\n2. Click the Remove button to delete item from bag\n3. Click the browser Back button'
       },
       {
         id: 'cart-shipping-matrix',
-        title: 'Remote Postcode Freight Surcharge Test',
+        title: 'Remote Postcode Freight Surcharge Calculation Discrepancy',
         difficulty: 'High-Yield (Financial)',
-        steps: '1. Enter Aberdeenshire/Highlands postcode (e.g. AB39 2BQ, BT, ZE).\n2. Check if delivery tool confirms deliverable but checkout shows Delivery Not Available.'
+        steps: '1. Navigate to: [Checkout URL]\n2. Enter remote postcode AB39 2BQ into shipping address field'
       }
     ],
     'Collection Page': [
       {
         id: 'plp-clear-all-stuck',
-        title: 'Filter "Clear All" Stuck Product Grid',
+        title: 'Filter Clear All Fails to Reset Product Grid',
         difficulty: 'High-Yield (Functional)',
-        steps: '1. On any category/listing page, apply 3 different filters (e.g. Size, Colour, Fit).\n2. Click the "Clear All" / "Reset All Filters" button.\n3. Observe: Does the filter pill UI clear, but the product grid fails to re-query and remains filtered?'
+        steps: '1. Navigate to: [Collection URL]\n2. Select three filter options from sidebar\n3. Click the Reset All Filters button'
       },
       {
         id: 'plp-sort-numeric',
-        title: 'Price High-to-Low Alphabetical Sort Glitch',
+        title: 'Price Sorting Orders Alphabetically Instead of Numerically',
         difficulty: 'High-Yield (Functional)',
-        steps: '1. Select Sort by: Price (High to Low).\n2. Inspect the first 8 items in the grid.\n3. Check if items are sorted alphabetically by string (£9.00 above £100.00) or if sale markdown prices break order.'
+        steps: '1. Navigate to: [Collection URL]\n2. Click the Sort By dropdown\n3. Select the Price High to Low option'
       },
       {
         id: 'plp-filter-collision',
-        title: 'Price Filter Range Collision (Min = Max)',
+        title: 'Price Filter Collision When Minimum Equals Maximum',
         difficulty: 'Medium (Functional)',
-        steps: '1. Drag minimum price slider to equal maximum price.\n2. Check if filter closes unexpectedly, displays 0 products, or crashes query.'
+        steps: '1. Navigate to: [Collection URL]\n2. Drag minimum price slider until it matches maximum price'
       },
       {
         id: 'plp-double-click',
-        title: 'Double-Clicking Filter Button Reloads Page',
+        title: 'Double-Clicking Filter Toggle Button Triggers Page Reload',
         difficulty: 'Low (Functional)',
-        steps: '1. Locate Filters toggle or facet accordion.\n2. Double-click it rapidly.\n3. Check if page reloads or query parameters corrupt in address bar.'
+        steps: '1. Navigate to: [Collection URL]\n2. Double-click the Filters toggle button rapidly'
       }
     ],
     'Homepage': [
       {
         id: 'home-megamenu-sticky',
-        title: 'Header Mega-Menu Sticky Overlay Trap',
+        title: 'Header Mega-Menu Dropdown Traps Interaction',
         difficulty: 'Functional',
-        steps: '1. Rapidly move mouse back and forth across top category tabs (Women, Men, Lingerie, Home).\n2. Quickly move cursor down onto the main page.\n3. Check if mega-menu dropdown or dark backdrop remains stuck open, blocking page interaction.'
+        steps: '1. Navigate to: [Homepage URL]\n2. Move cursor rapidly across top navigation category tabs\n3. Move cursor down onto the main page content'
       },
       {
         id: 'home-search-special-chars',
         title: 'Search Bar Auto-suggest Crash on Special Characters',
         difficulty: 'Functional / Crash',
-        steps: '1. Click into main search bar.\n2. Enter special characters: & " \' % <script>\n3. Check if auto-suggest crashes, disappears completely, or shows unformatted raw JSON.'
+        steps: '1. Navigate to: [Homepage URL]\n2. Click into search input field\n3. Type special characters into field'
       },
       {
         id: 'gen-utf8-leak',
-        title: 'Double UTF-8 Encoding & HTML Entity Audit',
+        title: 'Corrupted UTF-8 Characters in Promotional Copy',
         difficulty: 'Content',
-        steps: '1. Read feature banners, promotional ribbons, and footer links.\n2. Look for dÃ©cor, youâ€™ll, _x000D_, or raw &nbsp; entities.'
+        steps: '1. Navigate to: [Homepage URL]\n2. Scroll down to promotional banners and footer ribbons'
       },
       {
         id: 'gen-dead-anchors',
-        title: 'Unlinked Menu Items with href="#" Placeholders',
+        title: 'Promotional Banner Links Contain Empty Target Attributes',
         difficulty: 'Functional',
-        steps: '1. Click all ribbon links in navigation or promotional strips.\n2. Check if clicking appends "#" to URL without navigating.'
+        steps: '1. Navigate to: [Homepage URL]\n2. Click promotional banner links in header navigation'
       }
     ],
     'Default': [
       {
         id: 'gen-utf8-leak',
-        title: 'Double UTF-8 Encoding & HTML Entity Audit',
+        title: 'Corrupted UTF-8 Characters in Body Text',
         difficulty: 'Content',
-        steps: '1. Read feature bullets and tooltips.\n2. Look for dÃ©cor, youâ€™ll, _x000D_, or raw &nbsp; entities.'
+        steps: '1. Navigate to: [Page URL]\n2. Scroll down to promotional ribbons and footer sections'
       },
       {
         id: 'gen-dead-anchors',
-        title: 'Unlinked Menu Items with href="#" Placeholders',
+        title: 'Promotional Banner Links Contain Empty Target Attributes',
         difficulty: 'Functional',
-        steps: '1. Click all ribbon links in navigation.\n2. Check if clicking appends "#" to URL without navigating.'
+        steps: '1. Navigate to: [Page URL]\n2. Click ribbon links in navigation'
       }
     ]
   };
@@ -1169,6 +1199,11 @@
   function addBug(bug) {
     const cleanTitle = cleanUtestText(bug.title).replace(/\.+$/, '');
     bug.title = cleanTitle;
+
+    // Strict Track 17 Sanitization for Steps, Expected, and Actual
+    bug.steps = sanitizeStepsList(bug.steps || [], bug.initialUrl || CURRENT_URL);
+    bug.expected = cleanUtestText(bug.expected);
+    bug.actual = cleanUtestText(bug.actual);
 
     const isDup = state.bugs.some((b) => b.type === bug.type && b.title === bug.title);
     if (isDup) return;
@@ -1652,9 +1687,13 @@
         e.stopPropagation();
         const b = state.bugs[parseInt(btn.dataset.index, 10)];
         const formatted = currentProfile.formatTitle(OS_NAME, PAGE_AREA, b.area, b.title);
+        const deviceNotice = state.platform === 'utest'
+          ? `Device Selection: Select your device (${OS_NAME} - Chrome) in the cycle device dropdown\n`
+          : `Device: ${OS_NAME}\n`;
         const fullReport =
           `Title:\n${formatted}\n\n` +
           `Platform: ${currentProfile.name}\n` +
+          deviceNotice +
           `Type: ${b.type}\n` +
           `Frequency: Every Time\n` +
           `Severity: ${b.severity}\n\n` +

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "QA Bug Hunter & Co-Pilot Pro",
-  "version": "2.0.1",
-  "description": "Autonomous QA Co-Pilot for uTest and Digivante: Active 1-Click Probes, Contextual Test Playbook, Price Sorting Auditor, and UTF-8 Leak Detector.",
+  "version": "2.1.0",
+  "description": "Autonomous QA Co-Pilot for uTest and Digivante with strict Track 17 compliance: Zero-observation steps, Single URL in Step 1, no quotes, and [Area] titles.",
   "permissions": [
     "activeTab",
     "storage",
