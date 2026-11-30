@@ -1240,49 +1240,49 @@
       },
       {
         id: 'pdp-currency-mismatch',
-        title: '✅ APPROVED #7325210: Product price in UK pounds while PLP shows local currency',
+        title: 'Product price in Default Store Currency While Category Displays Localized Currency',
         difficulty: 'High-Yield (Functional)',
         steps: '1. Navigate to: [PDP URL]\n2. Scroll to the product price section\n3. Click the browser Back button to return to PLP'
       },
       {
         id: 'pdp-image-color-desync',
-        title: '✅ APPROVED #7322025: Product image fails to update when selecting different colors',
+        title: 'Product image fails to update when selecting different colors',
         difficulty: 'High-Yield (Visual)',
         steps: '1. Navigate to: [PDP URL]\n2. Click the second color swatch\n3. Click the third color swatch'
       },
       {
         id: 'pdp-size-guide-wrong',
-        title: '✅ APPROVED #7322246: Incorrect Size Guide opens when clicking Size chart',
+        title: 'Incorrect Size Guide opens when clicking Size chart',
         difficulty: 'Medium (Functional)',
         steps: '1. Navigate to: [PDP URL]\n2. Click the Size chart or Size Guide link\n3. Scroll through the guide table'
       },
       {
         id: 'pdp-size-unit-swap',
-        title: '✅ APPROVED #7323296: Selecting IN displays centimeter measurements',
+        title: 'Selecting IN displays centimeter measurements',
         difficulty: 'Medium (Functional)',
         steps: '1. Navigate to: [PDP URL]\n2. Click the Size Guide link\n3. Click the IN toggle button'
       },
       {
         id: 'pdp-logged-out-photos',
-        title: '✅ APPROVED #7325722: Product photos shown only to logged-out user',
+        title: 'Product photos shown only to logged-out user',
         difficulty: 'High (Functional)',
         steps: '1. Navigate to: [PDP URL]\n2. Click Sign In and log into account\n3. Click the browser Back button to return to PDP'
       },
       {
         id: 'pdp-review-write-broken',
-        title: '✅ APPROVED #7322415: Button for writing review does not trigger any action',
+        title: 'Button for writing review does not trigger any action',
         difficulty: 'Medium (Functional)',
         steps: '1. Navigate to: [PDP URL]\n2. Scroll down to the Reviews section\n3. Click the Write a Review button'
       },
       {
         id: 'pdp-review-sort-broken',
-        title: '✅ APPROVED #7322940: Most helpful reviews sort not functioning',
+        title: 'Most helpful reviews sort not functioning',
         difficulty: 'High (Functional)',
         steps: '1. Navigate to: [PDP URL]\n2. Scroll down to the Reviews section\n3. Click the Most Helpful sort option'
       },
       {
         id: 'pdp-shop-look-overlap',
-        title: '✅ APPROVED #7322029: Elements overlap inside Shop the look popup',
+        title: 'Elements overlap inside Shop the look popup',
         difficulty: 'Low (Visual)',
         steps: '1. Navigate to: [PDP URL]\n2. Click the Shop the look button\n3. Scroll within the popup overlay'
       }
@@ -1290,49 +1290,49 @@
     'Cart & Checkout': [
       {
         id: 'cart-empty-counter-desync',
-        title: '✅ APPROVED x9: Shopping Bag Header Counter Desync on Empty Bag',
-        difficulty: 'High-Yield (Logic / State) — AUTO-PROBE ACTIVE',
+        title: 'Shopping Bag Header Counter Desync on Empty Bag',
+        difficulty: 'High-Yield (Logic / State) (Active Probe)',
         steps: '1. Navigate to: [Homepage URL]\n2. Add any product to the shopping bag\n3. Click the Shopping Bag icon in the header\n4. Click the Remove button on the item to empty the bag\n5. Click the store logo to navigate back to the Homepage'
       },
       {
         id: 'cart-shipping-contradiction',
-        title: '✅ APPROVED #7322613 & #7321861: Free shipping banner contradicts applied fee',
-        difficulty: 'High-Yield (Financial) — AUTO-PROBE ACTIVE',
+        title: 'Free shipping banner contradicts applied fee',
+        difficulty: 'High-Yield (Financial) (Active Probe)',
         steps: '1. Navigate to: [Store URL]\n2. Add items totaling above the free shipping threshold\n3. Click the Shopping Bag icon in the header\n4. Scroll to the delivery fee section'
       },
       {
         id: 'cart-checkout-fee',
-        title: '✅ APPROVED #7324706: Delivery fee still charged for orders over threshold',
+        title: 'Delivery fee still charged for orders over threshold',
         difficulty: 'High-Yield (Financial)',
-        steps: '1. Navigate to: [Store URL]\n2. Add items totaling over CN¥ 150\n3. Click the Shopping Bag icon in the header\n4. Click Proceed to Checkout'
+        steps: '1. Navigate to: [Store URL]\n2. Add items totaling Over Minimum Free Delivery Threshold\n3. Click the Shopping Bag icon in the header\n4. Click Proceed to Checkout'
       },
       {
         id: 'cart-clearpay-broken',
-        title: '✅ APPROVED #7322674: Clearpay payment option is not working',
+        title: 'Clearpay payment option is not working',
         difficulty: 'Critical (Functional)',
         steps: '1. Navigate to: [Cart URL]\n2. Click Proceed to Checkout\n3. Click the Clearpay payment option'
       },
       {
         id: 'cart-guest-checkout-error',
-        title: '✅ APPROVED #7323628: Error after clicking continue guest checkout',
+        title: 'Error after clicking continue guest checkout',
         difficulty: 'Medium (Functional)',
         steps: '1. Navigate to: [Cart URL]\n2. Click Proceed to Checkout\n3. Click the Continue as Guest button'
       },
       {
         id: 'cart-terms-wrong-locale',
-        title: '✅ APPROVED #7321627: Terms link opens wrong country site',
+        title: 'Terms link opens wrong country site',
         difficulty: 'Medium (Functional)',
         steps: '1. Navigate to: [Checkout URL]\n2. Scroll to the Terms and Conditions link\n3. Click the Terms and Conditions link'
       },
       {
         id: 'cart-wishlist-qty-drop',
-        title: '✅ APPROVED #7321613: Quantity decreases after moving from Wishlist to Bag',
+        title: 'Quantity decreases after moving from Wishlist to Bag',
         difficulty: 'High (Functional)',
         steps: '1. Navigate to: [PDP URL]\n2. Set quantity to 2\n3. Click Add to Bag\n4. Click the Wishlist heart icon on the item\n5. Click the Shopping Bag icon in the header'
       },
       {
         id: 'cart-wishlist-price-total',
-        title: '✅ APPROVED #7323009: Wishlist shows total instead of unit price after moving from basket',
+        title: 'Wishlist shows total instead of unit price after moving from basket',
         difficulty: 'Medium (Functional)',
         steps: '1. Navigate to: [Cart URL]\n2. Click the Save for later or Move to Wishlist button\n3. Click the Wishlist icon in the header'
       },
@@ -1364,49 +1364,49 @@
     'Collection Page': [
       {
         id: 'plp-color-filter-mismatch',
-        title: '✅ APPROVED x11: Color filter shows wrong color products',
-        difficulty: 'High-Yield (Functional) — MOST APPROVED PATTERN',
+        title: 'Color filter shows wrong color products',
+        difficulty: 'High-Yield (Functional) (High Priority)',
         steps: '1. Navigate to: [Collection URL]\n2. Click the Colour filter dropdown\n3. Select a specific colour option\n4. Scroll through the filtered product grid'
       },
       {
         id: 'plp-category-misclass',
-        title: '✅ APPROVED #7325040: Product displayed in wrong category',
+        title: 'Product displayed in wrong category',
         difficulty: 'Medium (Functional)',
         steps: '1. Navigate to: [Collection URL]\n2. Scroll through the product grid\n3. Click on a product that visually does not match the category'
       },
       {
         id: 'plp-price-filter-range',
-        title: '✅ APPROVED #7322967: Under £30 filter applies £15-£30 and excludes under £15',
+        title: 'Under £30 filter applies £15-£30 and excludes under £15',
         difficulty: 'High-Yield (Functional)',
         steps: '1. Navigate to: [Collection URL]\n2. Click the Price filter dropdown\n3. Select the Under £30 option\n4. Scroll to products priced under £15'
       },
       {
         id: 'plp-duplicate-filter-names',
-        title: '✅ APPROVED #7324279: Duplicated names for two different filter criteria',
+        title: 'Duplicated names for two different filter criteria',
         difficulty: 'Medium (Functional)',
         steps: '1. Navigate to: [Collection URL]\n2. Click the filter dropdown\n3. Scroll through the filter options list'
       },
       {
         id: 'plp-review-count-mismatch',
-        title: '✅ APPROVED #7323646 & #7322788: Review count on PLP does not match PDP',
+        title: 'Review count on PLP does not match PDP',
         difficulty: 'High (Functional)',
         steps: '1. Navigate to: [Collection URL]\n2. Scroll to a product card showing reviews\n3. Click that product to open PDP\n4. Scroll to the Reviews section on PDP'
       },
       {
         id: 'plp-empty-product-slots',
-        title: '✅ APPROVED #7323639: Empty product spaces at bottom of page',
+        title: 'Empty product spaces at bottom of page',
         difficulty: 'High (Visual)',
         steps: '1. Navigate to: [Collection URL]\n2. Scroll down to the bottom of the first page of results'
       },
       {
         id: 'plp-images-fail-to-load',
-        title: '✅ APPROVED #7323699: Product images fail to load on PLP but display on PDP',
+        title: 'Product images fail to load on PLP but display on PDP',
         difficulty: 'Medium (Visual)',
         steps: '1. Navigate to: [Collection URL]\n2. Scroll through the product grid\n3. Click a product card with a missing image'
       },
       {
         id: 'plp-sale-badge-no-markdown',
-        title: '✅ APPROVED #7321550 & #7323258: On Sale label without discounted price — AUTO-PROBE ACTIVE',
+        title: 'On Sale label without discounted price (Active Probe)',
         difficulty: 'Medium (Functional)',
         steps: '1. Navigate to: [Collection URL]\n2. Click the Offers or Sale category\n3. Scroll through the product grid'
       },
@@ -1418,8 +1418,8 @@
       },
       {
         id: 'plp-sort-numeric',
-        title: '✅ APPROVED #7325231: Price sort orders lowest to highest with High to Low',
-        difficulty: 'High-Yield (Functional) — AUTO-PROBE ACTIVE',
+        title: 'Price sort orders lowest to highest with High to Low',
+        difficulty: 'High-Yield (Functional) (Active Probe)',
         steps: '1. Navigate to: [Collection URL]\n2. Click the Sort By dropdown\n3. Select the Price High to Low option'
       },
       {
@@ -1432,37 +1432,37 @@
     'Homepage': [
       {
         id: 'home-bag-counter-desync',
-        title: '✅ APPROVED x9: Bag counter in header does not update — AUTO-PROBE ACTIVE',
+        title: 'Bag counter in header does not update (Active Probe)',
         difficulty: 'High-Yield (Logic / State)',
         steps: '1. Navigate to: [Homepage URL]\n2. Click any product category\n3. Click Add to bag on any product\n4. Click the Shopping Bag icon in the header\n5. Click the Remove button to empty the bag\n6. Click the store logo to return to the Homepage'
       },
       {
         id: 'home-nav-link-unresponsive',
-        title: '✅ APPROVED #7322059 & #7321652: Navigation links not clickable — AUTO-PROBE ACTIVE',
+        title: 'Navigation links not clickable (Active Probe)',
         difficulty: 'Medium (Functional)',
-        steps: '1. Navigate to: [Homepage URL]\n2. Click the Women or Men category dropdown\n3. Click each link in the category list'
+        steps: '1. Navigate to: [Homepage URL]\n2. Click the Main Category Navigation Menu\n3. Click each link in the category list'
       },
       {
         id: 'home-careers-bad-request',
-        title: '✅ APPROVED #7321936: Careers page displays bad request error',
+        title: 'Careers page displays bad request error',
         difficulty: 'Medium (Functional)',
         steps: '1. Navigate to: [Homepage URL]\n2. Scroll down to the footer\n3. Click the Careers link'
       },
       {
         id: 'home-search-product-code',
-        title: '✅ APPROVED #7325445: Search by product code does not work',
+        title: 'Search by product code does not work',
         difficulty: 'High (Functional)',
         steps: '1. Navigate to: [Homepage URL]\n2. Click the search bar\n3. Type a product code into the search field\n4. Click the search button'
       },
       {
         id: 'home-search-redirect',
-        title: '✅ APPROVED #7321778: Search query opens product page instead of results',
+        title: 'Search query opens product page instead of results',
         difficulty: 'High (Functional)',
         steps: '1. Navigate to: [Homepage URL]\n2. Click the search bar\n3. Type bots into the search field\n4. Click the search button'
       },
       {
         id: 'home-bag-icon-unresponsive',
-        title: '✅ APPROVED #7322800: Bag icon unresponsive until an item is added',
+        title: 'Bag icon unresponsive until an item is added',
         difficulty: 'Medium (Functional)',
         steps: '1. Navigate to: [Homepage URL]\n2. Click the Shopping Bag icon in the header'
       },
@@ -1494,55 +1494,55 @@
     'Account & Auth': [
       {
         id: 'acct-secure-cancel-error',
-        title: '✅ APPROVED #7324645: Canceling Secure your account shows error',
+        title: 'Canceling Secure your account shows error',
         difficulty: 'Medium (Functional)',
         steps: '1. Navigate to: [Account URL]\n2. Click the Change Password option\n3. Click the Cancel button on the security prompt'
       },
       {
         id: 'acct-icons-disappear-login',
-        title: '✅ APPROVED #7322938: Account and Wishlist icons disappear after login',
+        title: 'Account and Wishlist icons disappear after login',
         difficulty: 'High (Functional)',
         steps: '1. Navigate to: [Homepage URL]\n2. Click the Sign In link\n3. Type valid credentials and click Sign In'
       },
       {
         id: 'acct-email-redirect',
-        title: '✅ APPROVED #7322377: Change email triggers redirect to secure account page',
+        title: 'Change email triggers redirect to secure account page',
         difficulty: 'High (Functional)',
         steps: '1. Navigate to: [Account URL]\n2. Click the Personal Details section\n3. Click the Change Email link'
       },
       {
         id: 'acct-store-map-error',
-        title: '✅ APPROVED #7322240: Our stores map displays credentials error — AUTO-PROBE ACTIVE',
+        title: 'Our stores map displays credentials error (Active Probe)',
         difficulty: 'Medium (Functional)',
         steps: '1. Navigate to: [Account URL]\n2. Click the Our Stores link\n3. Click the Search button'
       },
       {
         id: 'acct-store-search-broken',
-        title: '✅ APPROVED #7323519: Store search button unresponsive',
+        title: 'Store search button unresponsive',
         difficulty: 'Medium (Functional)',
         steps: '1. Navigate to: [Account URL]\n2. Click the Store Finder link\n3. Type a city name into the search field\n4. Click the Search button'
       },
       {
         id: 'acct-newsletter-invalid',
-        title: '✅ APPROVED #7322186: Invalid value listed in newsletter languages',
+        title: 'Invalid value listed in newsletter languages',
         difficulty: 'Low (Functional)',
         steps: '1. Navigate to: [Account URL]\n2. Click the Communication Preferences section\n3. Click the Language dropdown'
       },
       {
         id: 'acct-lang-untranslated',
-        title: '✅ APPROVED #7322718: Language preference shows untranslated text keys',
+        title: 'Language preference shows untranslated text keys',
         difficulty: 'Low (Functional)',
         steps: '1. Navigate to: [Account URL]\n2. Click the Personal Details section\n3. Click the Language dropdown'
       },
       {
         id: 'acct-cursor-wrong',
-        title: '✅ APPROVED #7322302: Cursor is text cursor not pointer on clickable elements',
+        title: 'Cursor is text cursor not pointer on clickable elements',
         difficulty: 'Low (Visual)',
         steps: '1. Navigate to: [Account URL]\n2. Move cursor over clickable links and buttons'
       },
       {
         id: 'acct-notify-me-broken',
-        title: '✅ APPROVED #7322112: Out-of-stock Notify me button does not open prompt',
+        title: 'Out-of-stock Notify me button does not open prompt',
         difficulty: 'Medium (Functional)',
         steps: '1. Navigate to: [PDP URL for out-of-stock item]\n2. Click the Notify Me button'
       }
@@ -1550,51 +1550,51 @@
     'Sitemap & Content': [
       {
         id: 'sitemap-undefined-headings',
-        title: '✅ APPROVED #7324618: undefined displayed as category headings — AUTO-PROBE ACTIVE',
+        title: 'undefined displayed as category headings (Active Probe)',
         difficulty: 'Low (Content)',
-        steps: '1. Navigate to: [Sitemap URL]\n2. Scroll down to the Women and Men sections'
+        steps: '1. Navigate to: [Sitemap URL]\n2. Scroll down to the Main Category Header Sections'
       },
       {
         id: 'content-wrong-translation',
-        title: '✅ APPROVED #7324308: Wrong translation of category name',
+        title: 'Wrong translation of category name',
         difficulty: 'Medium (Content)',
         steps: '1. Navigate to: [PLP URL]\n2. Scroll to the category breadcrumb or heading'
       },
       {
         id: 'content-spanish-currency',
-        title: '✅ APPROVED #7322733: Currency in Spanish on English page',
+        title: 'Currency in Spanish on English page',
         difficulty: 'Low (Content)',
         steps: '1. Navigate to: [PDP URL]\n2. Scroll to the product price section'
       },
       {
         id: 'content-uppercase-link',
-        title: '✅ APPROVED #7323203: Inappropriate uppercase in Save for later link',
+        title: 'Inappropriate uppercase in Save for later link',
         difficulty: 'Low (Content)',
         steps: '1. Navigate to: [Cart URL]\n2. Scroll to the Save for later link on a cart item'
       },
       {
         id: 'content-footer-cursor',
-        title: '✅ APPROVED #7323867: Footer link cursor does not change on hover',
+        title: 'Footer link cursor does not change on hover',
         difficulty: 'Low (Visual)',
         steps: '1. Navigate to: [Homepage URL]\n2. Scroll down to the footer links section\n3. Move cursor over each footer link'
       },
       {
         id: 'help-stores-no-info',
-        title: '✅ APPROVED #7322265: Clicking Stores in Help menu provides no information',
+        title: 'Clicking Stores in Help menu provides no information',
         difficulty: 'Medium (Functional)',
         steps: '1. Navigate to: [Homepage URL]\n2. Click the Help link in the header or footer\n3. Click the Stores link in the Help menu'
       },
       {
         id: 'help-jobs-error',
-        title: '✅ APPROVED #7322347: Error page opens after clicking job offers hyperlink',
+        title: 'Error page opens after clicking job offers hyperlink',
         difficulty: 'Low (Functional)',
         steps: '1. Navigate to: [Help Page URL]\n2. Click the Job Offers hyperlink'
       },
       {
         id: 'offers-no-products',
-        title: '✅ APPROVED #7322098: No products appear after clicking Shop Now on SAR 99 offers',
+        title: 'No products appear after clicking Shop Now on Promotional Offers Category',
         difficulty: 'Low (Functional)',
-        steps: '1. Navigate to: [Homepage URL]\n2. Click the Offers section\n3. Click Shop Now on the SAR 99 or Less offers tile'
+        steps: '1. Navigate to: [Homepage URL]\n2. Click the Offers section\n3. Click Shop Now on the Promotional Offers Banner'
       }
     ],
     'Default': [
